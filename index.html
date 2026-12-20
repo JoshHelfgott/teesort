@@ -334,7 +334,11 @@
     background:rgba(20,20,22,.94);color:#fff;font-size:13px;font-weight:700;border:1px solid rgba(255,255,255,.18);box-shadow:0 4px 16px rgba(0,0,0,.5);
     -webkit-appearance:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   /* v14.67 numbered batches */
-  .batch-num{position:absolute;left:50%;top:6px;transform:translateX(-50%);z-index:4;background:#fff;color:#000;font-weight:900;font-size:17px;
+  .card.has-bn .card-tl{display:none}
+  body.selmode .batch-num{left:38px}
+  .grid.cols-4 .card .batch-num{top:4px;left:4px}
+  body.selmode .grid.cols-4 .batch-num{left:28px}
+  .batch-num{position:absolute;left:8px;top:8px;z-index:4;background:#fff;color:#000;font-weight:900;font-size:17px;
     padding:2px 9px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.45);font-variant-numeric:tabular-nums;pointer-events:none}
   .grid.cols-4 .batch-num{font-size:13px;padding:1px 6px}
   #batchBanner{display:none;align-items:center;gap:8px;padding:8px 12px;background:#1f1d14;border-top:1px solid rgba(243,194,75,.35);font-size:13px;color:#f3c24b}
@@ -342,6 +346,8 @@
   #batchBanner button{flex:0 0 auto;height:32px;padding:0 11px;border-radius:9px;border:0;background:#f3c24b;color:#0d0c10;font-weight:700;font-size:12.5px;font-family:inherit;-webkit-appearance:none}
   #batchBanner #bbClose,#batchBanner #bbAll{background:rgba(255,255,255,.12);color:#fff}
   .bx-overlay{position:fixed;inset:0;z-index:92;background:rgba(0,0,0,.78);display:flex;align-items:flex-end;justify-content:center}
+  .bx-overlay.top{align-items:flex-start}
+  .bx-overlay.top .bx-card{border-radius:0 0 20px 20px;padding-top:max(16px,env(safe-area-inset-top))}
   .bx-card{width:100%;max-width:520px;max-height:92vh;overflow-y:auto;background:#141417;border-radius:20px 20px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));color:#fff}
   .bx-card h3{margin:0 0 4px;font-size:18px}
   .bx-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -387,8 +393,9 @@
   .viewer-pos{position:absolute;top:50%;transform:translateY(-50%);color:rgba(255,255,255,.5);font-size:11px;font-weight:500;pointer-events:none;background:rgba(0,0,0,.4);border-radius:999px;padding:4px 9px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:2}
   .viewer-pos.top{top:calc(max(env(safe-area-inset-top),20px) + 44px);transform:translateX(-50%);left:50%;margin-left:0;white-space:nowrap}
   .viewer-hint{text-align:center;color:rgba(255,255,255,.4);font-size:10.5px;margin-bottom:10px;pointer-events:none}
-  .viewer-hint.ai{color:rgba(255,255,255,.88);font-size:13.5px;line-height:1.35;padding:0 18px;pointer-events:auto}
-  .viewer-hint .ai-tap{color:#f3c24b;font-weight:700;white-space:nowrap}
+  .viewer-hint.ai{color:rgba(255,255,255,.88);font-size:13.5px;line-height:1.35;padding:0 18px}
+  .viewer-hint .ai-tap{color:#f3c24b;font-weight:700;white-space:nowrap;pointer-events:auto;padding:6px 4px}
+  .viewer-hint.open{pointer-events:auto}
   .viewer-hint .ai-more{display:none;text-align:left;margin-top:6px;font-size:13px;color:rgba(255,255,255,.85)}
   .viewer-hint .ai-more div{margin-top:3px}
   .viewer-hint.open .ai-more{display:block}
@@ -1339,7 +1346,7 @@ function render(){
 function renderContext(){
   const shirt = state.settings.shirtMode === 'auto' ? 'Auto' : (state.settings.shirtMode === 'black' ? 'Black' : 'White');
   const sz = state.settings.size === 'auto' ? '' : ' \u00b7 ' + (ZONES[state.settings.size]?.label || state.settings.size);
-  $('ctxText').textContent = `v14.69 \u00b7 ${shirt}${sz} \u00b7 ${state.designs.length} ${state.designs.length===1?'design':'designs'}`;
+  $('ctxText').textContent = `v14.70 \u00b7 ${shirt}${sz} \u00b7 ${state.designs.length} ${state.designs.length===1?'design':'designs'}`;
 }
 
 function renderFilters(){
@@ -1381,6 +1388,7 @@ function renderEmpty(){
 // Does this design still belong in what's on screen? Mirrors getFiltered()'s status rules.
 function belongsInCurrentView(d){
   if(!d) return false;
+  if(state._batchNums && state._batchNums[d.id]) return true;   // v14.70: batch views ignore the status filter
   if(state.filter === 'all') return d.status !== 'archived' && d.status !== 'rejected';
   if(state.filter === 'inbox') return d.status === 'inbox' || !STATUSES.includes(d.status);
   return d.status === state.filter;
@@ -1574,7 +1582,7 @@ function cardHtml(d){
   const editClass = (isEdited(d) || isBack) ? ' edited' : '';
   const backBadge = isBack ? '<span class="badge back-badge">BACK</span>' : '';
   return `
-    <div class="card${editClass}${d.finalist?' is-finalist':''}" data-id="${d.id}">
+    <div class="card${editClass}${d.finalist?' is-finalist':''}${(state._batchNums && state._batchNums[d.id]) ? ' has-bn' : ''}" data-id="${d.id}">
       <div class="card-preview">
         ${(state._batchNums && state._batchNums[d.id]) ? `<span class="batch-num">${pad2(state._batchNums[d.id])}</span>` : ''}
         <div class="card-skeleton"></div>
@@ -2816,7 +2824,7 @@ async function foChampion(id){
     '<div class="fo-champ"><div style="font-size:34px">🏆</div>' +
     '<div class="fo-champ-img" style="position:relative;width:100%;display:flex;justify-content:center"><div class="skel" style="position:relative;width:58%;height:38vh;border-radius:12px"></div></div>' +
     '<h2>' + ((d && d.name) ? d.name.replace(/</g,'&lt;') : 'Champion') + '</h2>' +
-    '<div class="fo-sub" style="color:rgba(255,255,255,.6)">Crowned ★ and kept.</div>' +
+    '<div class="fo-sub" style="color:rgba(255,255,255,.6)">Starred ★ (your Keep/Fix/Reject is unchanged).</div>' +
     '<div class="fo-actions">' +
     '<button class="fo-btn danger" id="foRejectRest">Reject the other ' + losers.length + '</button>' +
     '<button class="fo-btn ghost" id="foDone">Done</button></div></div>';
@@ -3089,7 +3097,9 @@ const AI_MODELS = {
   'claude-sonnet-5-5': {label:'Sonnet 5.5 — good, cheaper', per: 0.001},
   'claude-haiku-5-5':  {label:'Haiku 5.5 — fastest, cheapest', per: 0.00006}
 };
+var _runModel = null;            // set while a ranking runs: the model that run started with
 function aiGetModel(){
+  if(_runModel) return _runModel;
   try { const m = localStorage.getItem(AI_MODEL_STORE); if(m && AI_MODELS[m]) return m; } catch(e){}
   return 'claude-opus-5-5';
 }
@@ -3232,7 +3242,9 @@ function aiRankPromptText(n){
 // The old instructions pushed generic rules ("one clear focal point", "readable across a
 // room", "will the text survive DTG"), which produced exactly the generic criticism.
 var AI_JUDGE_STORE = 'teesort_ai_judge';
-function aiJudge(){ try { return localStorage.getItem(AI_JUDGE_STORE) === 'v2' ? 'v2' : 'v1'; } catch(e){ return 'v1'; } }
+var _runJudge = null;            // set while a ranking runs: the judge that run started with
+function aiJudgeSetting(){ try { return localStorage.getItem(AI_JUDGE_STORE) === 'v2' ? 'v2' : 'v1'; } catch(e){ return 'v1'; } }
+function aiJudge(){ return _runJudge || aiJudgeSetting(); }
 function aiImageWidth(){ return aiJudge() === 'v2' ? 1000 : 460; }
 function aiRankPromptTextV2(n){
   return 'You are an experienced creative director judging T-shirt graphics as real objects someone might find, buy, collect and wear - '
@@ -3246,7 +3258,7 @@ function aiRankPromptTextV2(n){
     + '- As a shirt: placement on the torso, where the face and key elements sit, whether it still works at real print size and printed a little lower than shown.\n'
     + '- Density is not clutter. Only call it cluttered if you can name which elements compete, what gets lost, and at what distance. Product information, feature bubbles, packaging text and small website or copyright lines can be what makes it believable; small secondary text does not need to be readable from across a room.\n'
     + '- Protect what works. Before suggesting a change, say what must be kept. Never trade the shirt\'s personality for tidiness, and do not default to cleaner, more minimal, more symmetrical, more contemporary or one-big-portrait.\n'
-    + '- Know when to stop. "Print as shown, leave it alone" is a valid verdict; so is "interesting idea, this execution does not work" and "competent but nothing special". Recommend the smallest change that fixes a real problem.\n'
+    + '- Know when to stop. "Print as shown, leave it alone" is a valid conclusion; so is "interesting idea, this execution does not work" and "competent but nothing special" (say those in the reason). Recommend the smallest change that fixes a real problem.\n'
     + '- Objective faults count: distorted faces, wrong product geometry, misspelled important text, accidental repeats, hard rectangular cut-offs, damaged areas. Do not call something AI-made or its type garbled unless you can point to where. Do not guess at printing problems you cannot see - say unknown.\n\n'
     + 'SCALE (score = this design exactly as shown): 9-10 exceptional and memorable, few or no changes needed; 8-8.9 strong print contender; '
     + '7-7.9 good, one thing holds it back; 6-6.9 promising or competent with real concerns; 5-5.9 mixed; 4-4.9 weak; below 4 serious problems or little reason to pursue. '
@@ -3254,7 +3266,8 @@ function aiRankPromptTextV2(n){
     + 'potential = how good this concept could realistically get with the right changes.'
     + aiTasteBlock()
     + '\n\nReply with ONLY raw JSON, no markdown fence, one entry per design, n matching the label: '
-    + '{"results":[{"n":1,"score":7.5,"potential":8.5,"verdict":"print as shown|small change|rework|drop",'
+    + 'verdict must be exactly one of: print as shown, small change, rework, drop. '
+    + '{"results":[{"n":1,"score":7.5,"potential":8.5,"verdict":"small change",'
     + '"keep":"what must not change, max 14 words","change":"smallest change worth making, or none, max 14 words",'
     + '"reason":"specific, max 28 words","print":"none seen | concern: ... max 10 words | unknown"}]}';
 }
@@ -3282,6 +3295,15 @@ function aiRequestParams(content){
   return {model: aiGetModel(), max_tokens: aiJudge() === 'v2' ? 16000 : 8000, output_config:{effort:'low'},
           messages:[{role:'user', content}]};
 }
+function aiVerdictNorm(v){
+  const t = String(v || '').toLowerCase();
+  if(!t) return '';
+  if(/print/.test(t) && !/not|n't/.test(t)) return 'print as shown';
+  if(/small|minor|tweak/.test(t)) return 'small change';
+  if(/rework|redesign|major/.test(t)) return 'rework';
+  if(/drop|abandon|reject|no\b/.test(t)) return 'drop';
+  return '';
+}
 function aiParse(msg, ids){
   if(msg && msg.stop_reason === 'refusal') throw new Error('Claude declined to judge this group');
   const txt = ((msg && msg.content) || []).filter(c => c.type === 'text').map(c => c.text).join('\n');
@@ -3294,7 +3316,7 @@ function aiParse(msg, ids){
     score: Math.max(0, Math.min(10, Number(r.score) || 0)),
     reason: clip(r.reason, 240),
     potential: r.potential != null ? Math.max(0, Math.min(10, Number(r.potential) || 0)) : null,
-    verdict: clip(r.verdict, 24), keep: clip(r.keep, 140), change: clip(r.change, 140), print: clip(r.print, 100)
+    verdict: aiVerdictNorm(r.verdict), keep: clip(r.keep, 140), change: clip(r.change, 140), print: clip(r.print, 100)
   })).filter(r => r.id);
 }
 async function aiSaveScores(list, model, round){
@@ -3333,7 +3355,7 @@ async function aiCallNow(content){
   // of freezing the whole run (and Rank) forever.
   const send = (withFb) => {
     const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), 180000);
+    const timer = setTimeout(() => ac.abort(), aiJudge() === 'v2' ? 300000 : 180000);
     return fetch('https://api.anthropic.com/v1/messages', {
       method:'POST', signal: ac.signal,
       headers: Object.assign(aiHeaders(), withFb ? {'anthropic-beta':'server-side-fallback-2026-07-01'} : {}),
@@ -3435,14 +3457,15 @@ function aiRunNewId(){
 }
 // v14.68: Claude's picks are kept as their own record - when, how many it saw, its top 10
 // with scores and reasons, and which model - separate from your Keep/Fix/Reject and stars.
-function aiRunSave(at, n, tops){
+function aiRunSave(at, n, tops, meta){
+  meta = meta || {};
   if(!tops.length) return;
   const prev = aiRunsGet();
   const old = prev.find(r => r.at === at);
   const runs = prev.filter(r => r.at !== at);
   const picks = tops.slice(0, 10).map(t => typeof t === 'string' ? {id: t}
     : {id: t.id, score: t.score, reason: String(t.reason || '').slice(0, 200)});
-  runs.unshift({id: (old && old.id) || aiRunNewId(), at, n, model: aiGetModel(), judge: aiJudge(),
+  runs.unshift({id: (old && old.id) || aiRunNewId(), at, n, model: meta.model || aiGetModel(), judge: meta.judge || aiJudge(),
     top: picks.slice(0, 5).map(p => p.id), picks});
   try { localStorage.setItem(AI_RUNS_STORE, JSON.stringify(runs.slice(0, 30))); } catch(e){}
 }
@@ -3471,6 +3494,10 @@ async function aiProcessQueue(onProgress){
   if(!state.designs.length) throw new Error('Your designs haven\u2019t loaded \u2014 reopen TeeSort, then Continue');
   let last = aiQueueEdit(q => { q.paused = false; });
   if(!last) return {results: [], failed: 0};
+  // v14.70: a run keeps the judge and model it started with (older queues: current judge, saved model)
+  _runJudge = last.judge || 'v1';
+  _runModel = (last.model && AI_MODELS[last.model]) ? last.model : null;
+  const runJudge = _runJudge, runModel = aiGetModel();
   aiSpendStartRun(last.at);
   const run = aiRun = {stop: false, userStop: false, err: null, waitUntil: 0, busy: 0};
   const inflight = new Set(), tries = {};
@@ -3506,7 +3533,7 @@ async function aiProcessQueue(onProgress){
       last = aiQueueNorm(q);
       const round = last.round;
       // The final is one group (winners + champions, up to 30) so all of it is judged side by side.
-      const chunk = last.left.filter(id => !inflight.has(id)).slice(0, last.isFinal ? 30 : AI_CHUNK);
+      const chunk = last.left.filter(id => !inflight.has(id)).slice(0, (last.isFinal && runJudge !== 'v2') ? 30 : AI_CHUNK);
       if(!chunk.length){
         if(inflight.size){ await aiSleep(300); continue; }   // the round's last group is out; wait for the next round
         return;
@@ -3551,12 +3578,12 @@ async function aiProcessQueue(onProgress){
   };
   run.done = Promise.all(Array.from({length: AI_PARALLEL}, worker));
   await run.done;
-  if(aiRun === run) aiRun = null;
+  if(aiRun === run){ aiRun = null; _runJudge = null; _runModel = null; }
   if(run.err || run.userStop) aiQueueEdit(q => { q.paused = true; });
   if(run.err) throw run.err;
   if(aiQueueGet()) return {stopped: true};
   const results = aiRunResults(last);
-  return {results, failed: (last.failed || []).length, rounds: last.round || 1, champs: (last.champs || []).length, champIds: last.champs || [], cost: aiSpendGet().run || 0, at: last.at};
+  return {results, failed: (last.failed || []).length, rounds: last.round || 1, champs: (last.champs || []).length, champIds: last.champs || [], cost: aiSpendGet().run || 0, at: last.at, judge: runJudge, model: runModel};
 }
 // Closing the sheet pauses: groups already sent still land and are saved.
 function aiPause(){
@@ -3599,7 +3626,7 @@ async function aiStart(){
 }
 // ---- The one way in: rank what's selected ----
 function rankEntry(){
-  if(!selMode){ selSetMode(true); showToast('Drag across the designs to rank, then tap Rank'); return; }
+  if(!selMode){ selSetMode(true); if(!selected.size) showToast('Drag across the designs to rank, then tap Rank'); return; }
   if(selected.size < 2){ showToast('Select at least 2 designs — drag across them'); return; }
   const ids = Array.from(selected).filter(id => {
     const d = state.designs.find(x => x.id === id);
@@ -3641,7 +3668,7 @@ function rankEntry(){
   aiStart();
 }
 function aiBeginRun(ids, champs){
-  const q = {all: ids.slice(), left: ids.slice(), failed: [], at: Date.now()};
+  const q = {all: ids.slice(), left: ids.slice(), failed: [], at: Date.now(), judge: aiJudgeSetting(), model: aiGetModel()};
   aiQueueNorm(q);
   q.champs = champs.slice();
   if(ids.length <= AI_CHUNK) aiMakeFinal(q, ids);
@@ -3679,9 +3706,9 @@ function aiShowPaused(msg){
   if(end) end.onclick = () => {
     const r = aiRunResults(q); const cs = new Set(q.champs || []);
     const own = r.filter(x => !cs.has(x.id));
-    aiRunSave(q.at, own.length, own);
+    aiRunSave(q.at, own.length, r, {judge: q.judge, model: q.model});
     aiQueueSet(null); aiQueueStatusRender();
-    foRenderRanked(r, {champs: (q.champs || []).length, champIds: q.champs || [], rounds: q.round || 1});
+    foRenderRanked(r, {champs: (q.champs || []).length, champIds: q.champs || [], rounds: q.round || 1, runId: (aiRunsGet().find(x => x.at === q.at) || {}).id});
   };
 }
 async function aiRunUI(){
@@ -3707,7 +3734,7 @@ async function aiRunUI(){
       if(r.results && r.results.length){
         const cs = new Set(r.champIds || []);
         const own = r.results.filter(x => !cs.has(x.id));
-        aiRunSave(r.at, own.length, own);
+        aiRunSave(r.at, own.length, r.results, {judge: r.judge, model: r.model});
         showToast('Ranking finished \u2014 sort by Claude\u2019s score to see it');
       }
       return;
@@ -3717,7 +3744,7 @@ async function aiRunUI(){
     {
       const cs = new Set(r.champIds || []);
       const own = r.results.filter(x => !cs.has(x.id));
-      aiRunSave(r.at, own.length, own);
+      aiRunSave(r.at, own.length, r.results, {judge: r.judge, model: r.model});
     }
     foRenderRanked(r.results, {rounds: r.rounds, champs: r.champs, champIds: r.champIds, cost: r.cost,
       runId: (aiRunsGet().find(x => x.at === r.at) || {}).id});
@@ -3745,7 +3772,7 @@ async function foRenderRanked(results, opts){
   }
   const t = document.getElementById('foTitle'), sub = document.getElementById('foSub');
   if(t) t.textContent = 'Claude’s ranking';
-  if(sub) sub.textContent = 'Best on top · tap ⭐ to keep · you decide'
+  if(sub) sub.textContent = 'Best on top · ★ bookmarks · you decide'
     + (opts.cost != null ? ' · this run cost ' + aiMoney(opts.cost) : '');
   const body = document.getElementById('foBody');
   // v14.55: groups of 12 are scored separately, so the leaders were never judged side by
@@ -3894,7 +3921,7 @@ function foRenderAI(){
 }
 (function(){
   const sel = document.getElementById('aiJudgeSel'); if(!sel) return;
-  sel.value = aiJudge();
+  sel.value = aiJudgeSetting();
   sel.onchange = () => { try { localStorage.setItem(AI_JUDGE_STORE, sel.value); } catch(e){} showToast(sel.value === 'v2' ? 'New judge on for your next ranking' : 'Back to the current judge'); };
 })();
 function aiModelRender(){
@@ -4884,12 +4911,8 @@ if(state.designs){ state.designs.forEach(d => { if(d.finalist === undefined) d.f
 var BATCH_STORE = 'teesort_batches', BATCH_N = 'teesort_batch_n', SEL_STORE = 'teesort_sel';
 var PROMPT_STORE = 'teesort_review_prompt';
 function batchesGet(){ try { return JSON.parse(localStorage.getItem(BATCH_STORE) || '[]'); } catch(e){ return []; } }
-function batchesSet(a){ try { localStorage.setItem(BATCH_STORE, JSON.stringify(a.slice(0, 60))); } catch(e){} }
-function batchNewId(){
-  let n = 0; try { n = +localStorage.getItem(BATCH_N) || 0; } catch(e){}
-  n++; try { localStorage.setItem(BATCH_N, String(n)); } catch(e){}
-  return 'B' + n;
-}
+function batchesSet(a){ try { localStorage.setItem(BATCH_STORE, JSON.stringify(a.slice(0, 60))); return true; } catch(e){ return false; } }
+function batchPeekId(){ let n = 0; try { n = +localStorage.getItem(BATCH_N) || 0; } catch(e){} return 'B' + (n + 1); }
 function batchFind(id){
   id = String(id || '').toUpperCase();
   if(/^R\d+$/.test(id)){          // Claude's picks from ranking R#, numbered by Claude's order
@@ -4900,23 +4923,32 @@ function batchFind(id){
   return batchesGet().find(b => b.id === id) || null;
 }
 function pad2(n){ return String(n).padStart(2, '0'); }
-function batchCreate(ids, perSheet){
-  const id = batchNewId();
-  const items = ids.map((did, i) => {
+function batchItems(ids){
+  return ids.map((did, i) => {
     const d = state.designs.find(x => x.id === did);
     return {n: i + 1, id: did, name: (d && d.name) || '',
       shirt: d ? resolvedShirt(d, state.settings) : '', size: d ? resolvedSize(d, state.settings) : '',
       side: (d && d.side) || 'front', vOff: (d && d.vOffsetOverride) || 0, bytes: (d && d.blob) ? d.blob.size : 0};
   });
-  const b = {id, at: Date.now(), perSheet, items};
-  const all = batchesGet(); all.unshift(b); batchesSet(all);
-  return b;
+}
+// Saves the batch record; returns false if the phone's storage refused it.
+function batchCommit(b){
+  if(b.saved) return true;
+  // claim the number now that the images exist (the images already carry b.id)
+  try { const n = +String(b.id).slice(1), cur = +localStorage.getItem(BATCH_N) || 0; if(n > cur) localStorage.setItem(BATCH_N, String(n)); } catch(e){}
+  const all = batchesGet(); all.unshift({id: b.id, at: b.at, perSheet: b.perSheet, items: b.items});
+  b.saved = batchesSet(all);
+  return b.saved;
 }
 
 // --- Finding a batch again: the search box understands "B7" and "B7 2 7 13" ---
 function batchParseSearch(q){
-  const m = String(q || '').trim().match(/^#?([br]\d+)\b[\s,:#-]*(.*)$/i);
+  const qq = String(q || '').trim();
+  if(state._nameSearch && state._nameSearch !== qq) state._nameSearch = null;   // "Names" lasts only for that text
+  const m = qq.match(/^#?([br]\d+)(?:[\s,:;#&]+((?:\d{1,3}|and)(?:[\s,:;#&]+(?:\d{1,3}|and))*))?[\s,]*$/i);
   if(!m) return null;
+  if(state._nameSearch && state._nameSearch === qq) return null;    // you chose "search names" for this text
+  m[2] = m[2] || '';
   const b = batchFind(m[1]); if(!b) return null;
   const nums = (m[2].match(/\d{1,3}/g) || []).map(Number).filter(n => b.items.some(i => i.n === n));
   return {b, nums: nums.length ? nums : null};
@@ -4927,8 +4959,9 @@ function batchViewList(){
   if(!v) return null;
   const items = (v.nums ? v.b.items.filter(i => v.nums.includes(i.n)) : v.b.items).slice().sort((a, b) => a.n - b.n);
   state._batchNums = {}; items.forEach(i => { state._batchNums[i.id] = i.n; });
-  state._batchView = {id: v.b.id, total: v.b.items.length, shown: items.length, nums: v.nums};
-  return items.map(i => state.designs.find(d => d.id === i.id)).filter(Boolean);
+  const found = items.map(i => state.designs.find(d => d.id === i.id)).filter(Boolean);
+  state._batchView = {id: v.b.id, total: v.b.items.length, shown: items.length, nums: v.nums, missing: items.length - found.length};
+  return found;
 }
 function batchBannerRender(){
   let el = document.getElementById('batchBanner');
@@ -4940,12 +4973,16 @@ function batchBannerRender(){
   }
   el.style.display = 'flex';
   const isPicks = /^R/.test(v.id);
-  el.innerHTML = '<span class="bb-t"><b>' + v.id + '</b> \u00b7 ' + (isPicks ? 'Claude\u2019s picks \u00b7 ' : '') + (v.nums ? 'showing ' + v.shown + ' of ' + v.total : v.total + ' designs') + '</span>'
+  el.innerHTML = '<span class="bb-t"><b>' + v.id + '</b> \u00b7 ' + (isPicks ? 'Claude\u2019s picks \u00b7 ' : '') + (v.nums ? 'showing ' + v.shown + ' of ' + v.total : v.total + ' designs')
+    + (v.missing ? ' \u00b7 ' + v.missing + ' no longer in library' : '') + '</span>'
     + '<button id="bbFind">Find numbers</button>'
+    + (v.nums ? '' : '<button id="bbNames" style="background:rgba(255,255,255,.12);color:#fff">Names</button>')
     + (v.nums ? '<button id="bbAll">All</button>' : '')
     + '<button id="bbClose" aria-label="Close batch">\u2715</button>';
   const setQ = q => { const s = document.getElementById('libSearch'); if(s) s.value = q; state.search = q; resetPagination(); renderGrid(); };
   document.getElementById('bbClose').onclick = () => setQ('');
+  const nm = document.getElementById('bbNames');
+  if(nm) nm.onclick = () => { state._nameSearch = String(state.search || '').trim(); resetPagination(); renderGrid(); };
   const all = document.getElementById('bbAll'); if(all) all.onclick = () => setQ(v.id);
   document.getElementById('bbFind').onclick = () => batchFindNumbers(v.id, setQ);
 }
@@ -4953,25 +4990,25 @@ function batchBannerRender(){
 // Only numbers clearly attached to a design reference are taken; nothing is acted on
 // until you tap Show.
 function batchExtractNumbers(text, max){
-  const t = String(text || '');
+  // v14.70: drop markdown heading markers ("## 1. Strongest") so they aren't read as #1
+  const t = String(text || '').replace(/^[ \t]*#{1,6}[ \t]+/gm, '');
   let nums = [];
-  const hash = t.match(/#\s?(\d{1,3})\b/g);
-  if(hash) nums = hash.map(s => +s.replace(/\D/g, ''));
-  else {
-    const re = /\b(?:designs?|numbers?|nos?\.?|shirts?|options?)\s*((?:\d{1,3}\s*(?:,|&|and|or|\/)?\s*)+)/gi;
-    let m; while((m = re.exec(t))) nums.push(...(m[1].match(/\d{1,3}/g) || []).map(Number));
-    if(!nums.length && /^[\d\s,;&and]+$/i.test(t.trim())) nums = (t.match(/\d{1,3}/g) || []).map(Number);
-  }
+  let m;
+  const hashRe = /(^|[^\w#])#\s?(\d{1,3})\b/g;
+  while((m = hashRe.exec(t))) nums.push(+m[2]);
+  const re = /\b(?:designs?|numbers?|nos?\.?|shirts?|options?)\s*#?\s*((?:\d{1,3}\s*(?:,|&|and|or|\/)?\s*#?\s*)+)/gi;
+  while((m = re.exec(t))) nums.push(...(m[1].match(/\d{1,3}/g) || []).map(Number));
+  if(!nums.length && /^[\d\s,;&and]+$/i.test(t.trim())) nums = (t.match(/\d{1,3}/g) || []).map(Number);
   return [...new Set(nums)].filter(n => n >= 1 && n <= max);
 }
 function batchFindNumbers(id, setQ){
   const b = batchFind(id); if(!b) return;
-  const m = document.createElement('div'); m.className = 'bx-overlay';
+  const m = document.createElement('div'); m.className = 'bx-overlay top';
   m.innerHTML = '<div class="bx-card"><h3>Find in ' + b.id + '</h3>'
     + '<p class="bx-sub">Type numbers (2 7 13) or paste what the other AI said.</p>'
-    + '<textarea id="bxNumText" rows="5" placeholder="e.g. Designs #2, #7 and #13 are the strongest"></textarea>'
     + '<div id="bxFound" class="bx-sub" style="min-height:18px"></div>'
-    + '<button class="bx-primary" id="bxShow" disabled>Show</button><button class="bx-ghost" id="bxCancel">Cancel</button></div>';
+    + '<div style="display:flex;gap:8px"><button class="bx-primary" id="bxShow" disabled style="margin-top:0">Show</button><button class="bx-ghost" id="bxCancel" style="margin-top:0;width:40%">Cancel</button></div>'
+    + '<textarea id="bxNumText" rows="5" style="margin-top:10px" placeholder="e.g. Designs #2, #7 and #13 are the strongest"></textarea></div>';
   document.body.appendChild(m);
   const ta = m.querySelector('#bxNumText'), found = m.querySelector('#bxFound'), show = m.querySelector('#bxShow');
   let nums = [];
@@ -4982,7 +5019,6 @@ function batchFindNumbers(id, setQ){
   };
   m.querySelector('#bxCancel').onclick = () => m.remove();
   show.onclick = () => { m.remove(); setQ(b.id + ' ' + nums.join(' ')); };
-  setTimeout(() => ta.focus(), 50);
 }
 
 // --- Selection survives Done, filters and reloads until you clear it ---
@@ -5001,9 +5037,27 @@ async function batchShirtImg(d, w){
   const url = await _withTimeout(composite(d, state.settings, w), 30000);
   return await loadImage(url, 20000);
 }
-function sheetLayout(per){ return per === 2 ? {cols:2, rows:1} : per === 6 ? {cols:2, rows:3} : {cols:2, rows:2}; }
+// A small copy for the preview strip, so a big batch never has dozens of full-size
+// pages decoded on screen at once (that's what runs an iPhone out of memory).
+async function canvasThumb(c){
+  const w = 420, h = Math.round(c.height * w / c.width);
+  const t = document.createElement('canvas'); t.width = w; t.height = h;
+  const x = t.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, w, h);
+  const b = await new Promise(r => t.toBlob(r, 'image/jpeg', 0.8)); t.width = 0;
+  return b;
+}
+function sheetLayout(per, count){
+  // One page only: size it to what's on it (1 shirt -> 1 slot, 2 -> side by side...).
+  // Shirts are drawn the same size either way, so nothing looks bigger than it should.
+  if(count != null && count <= per){
+    if(count === 1) return {cols:1, rows:1};
+    if(count === 2) return {cols:2, rows:1};
+    return {cols:2, rows:Math.ceil(count / 2)};
+  }
+  return per === 2 ? {cols:2, rows:1} : per === 6 ? {cols:2, rows:3} : {cols:2, rows:2};
+}
 async function renderSheet(entries, page, pages, batchId, per, isCancelled, onItem){
-  const {cols, rows} = sheetLayout(per);
+  const {cols, rows} = sheetLayout(per, pages === 1 ? entries.length : null);
   const CW = SHEET_CELL_W, CH = Math.round(CW * 0.75), M = 40, NUM = 150, HEAD = 96;
   const W = cols * CW + (cols + 1) * M, H = HEAD + rows * (NUM + CH) + rows * M;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -5035,8 +5089,9 @@ async function renderSheet(entries, page, pages, batchId, per, isCancelled, onIt
     if(onItem) onItem();
   }
   const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+  const thumb = await canvasThumb(c);
   c.width = 0;
-  return {blob, failed};
+  return {blob, failed, thumb};
 }
 async function renderSingle(e, batchId){
   const d = state.designs.find(z => z.id === e.id);
@@ -5052,8 +5107,9 @@ async function renderSingle(e, batchId){
   x.fillText('Batch ' + batchId, W - 40, STRIP - 40);
   x.drawImage(im, 0, STRIP, W, CH);
   const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.93));
+  const thumb = await canvasThumb(c);
   c.width = 0;
-  return blob;
+  return {blob, thumb};
 }
 function originalFile(e, batchId){
   const d = state.designs.find(z => z.id === e.id);
@@ -5104,7 +5160,9 @@ function shareOpen(){
 async function shareMake(m, ids, sub, mode, per){
   const run = ++_shareRun;
   const cancelled = () => run !== _shareRun || !document.body.contains(m);
-  const batch = sub || batchCreate(ids, per);
+  const same = !sub && batchesGet().slice(0, 10).find(b => b.items.length === ids.length && b.items.every((it, i) => it.id === ids[i]));
+  // a new batch only takes its B number once its images are made (cancelling doesn't use one up)
+  const batch = sub || (same && Object.assign({saved: true}, same)) || {id: batchPeekId(), at: Date.now(), perSheet: per, items: batchItems(ids), saved: false};
   const entries = sub ? sub.items.filter(i => ids.includes(i.id)).sort((a, b) => a.n - b.n) : batch.items;
   const card = m.querySelector('.bx-card');
   const total = (mode === 'sheets' ? entries.length : mode === 'single' ? entries.length : mode === 'both' ? entries.length * 2 : 0);
@@ -5114,7 +5172,7 @@ async function shareMake(m, ids, sub, mode, per){
   const prog = () => { done++; const p = m.querySelector('#bxProg'), b = m.querySelector('#bxBar');
     if(p) p.textContent = 'Drawing ' + Math.min(done, total) + ' of ' + total + '\u2026'; if(b) b.style.width = Math.round(done / Math.max(1, total) * 100) + '%'; };
   m.querySelector('#bxCancel').onclick = () => { _shareRun++; m.remove(); showToast('Stopped \u2014 your selection is still there'); };
-  const files = [], failed = new Set();
+  const files = [], thumbs = [], failed = new Set();
   const nums = entries.map(e => e.n);
   const rangeName = (a, b) => a === b ? pad2(a) : pad2(a) + 'to' + pad2(b);
   try {
@@ -5122,33 +5180,46 @@ async function shareMake(m, ids, sub, mode, per){
       const pages = Math.ceil(entries.length / per);
       for(let p = 0; p < pages; p++){
         const chunk = entries.slice(p * per, p * per + per);
-        const r = await renderSheet(chunk, p + 1, pages, batch.id, per, cancelled, prog);
+        let r;
+        try { r = await renderSheet(chunk, p + 1, pages, batch.id, per, cancelled, prog); }
+        catch(err){ console.error('sheet', err); chunk.forEach(e => failed.add(e.n)); continue; }   // e.g. iPhone out of canvas memory
         if(!r) return;
+        if(!r.blob || !r.blob.size){ chunk.forEach(e => failed.add(e.n)); continue; }
         r.failed.forEach(n => failed.add(n));
         files.push(new File([r.blob], batch.id + '-page' + (p + 1) + 'of' + pages + '-' + rangeName(chunk[0].n, chunk[chunk.length - 1].n) + '.jpg', {type:'image/jpeg'}));
+        thumbs.push(r.thumb);
       }
     }
     if(mode === 'single' || mode === 'both'){
       for(const e of entries){
         if(cancelled()) return;
-        try { files.push(new File([await renderSingle(e, batch.id)], batch.id + '-' + pad2(e.n) + '.jpg', {type:'image/jpeg'})); }
+        try { const one = await renderSingle(e, batch.id); if(!one.blob || !one.blob.size) throw new Error('empty'); files.push(new File([one.blob], batch.id + '-' + pad2(e.n) + '.jpg', {type:'image/jpeg'})); thumbs.push(one.thumb); }
         catch(err){ failed.add(e.n); }
         prog();
       }
     }
     if(mode === 'orig'){
-      for(const e of entries){ const f = originalFile(e, batch.id); if(f) files.push(f); else failed.add(e.n); }
+      for(const e of entries){ const f = originalFile(e, batch.id); if(f){ files.push(f); thumbs.push(null); } else failed.add(e.n); }
     }
   } catch(err){
     if(cancelled()) return;
     console.error('batch render', err);
   }
   if(cancelled()) return;
+  if(!files.length){
+    const card2 = m.querySelector('.bx-card');
+    if(card2) card2.innerHTML = '<h3>Couldn\u2019t make the images</h3><p class="bx-sub">Your selection is still there. Try fewer at a time, or close other apps and try again.</p><button class="bx-ghost" id="bxX2">Close</button>';
+    const x2 = m.querySelector('#bxX2'); if(x2) x2.onclick = () => m.remove();
+    return;
+  }
+  const savedOk = batchCommit(batch);
   const sheetsCount = (mode === 'sheets' || mode === 'both') ? Math.ceil(entries.length / per) : 0;
-  shareResult(m, batch, entries, files, [...failed].sort((a, b) => a - b), sheetsCount || files.length, mode, ids, sub, per);
+  if(!savedOk) failed.add(-1);
+  shareResult(m, batch, entries, files, [...failed].sort((a, b) => a - b), sheetsCount || files.length, mode, ids, sub, per, thumbs);
 }
-function shareResult(m, batch, entries, files, failed, pagesForPrompt, mode, ids, sub, per){
-  const urls = files.map(f => f.type.startsWith('image/') ? URL.createObjectURL(f) : null);
+function shareResult(m, batch, entries, files, failed, pagesForPrompt, mode, ids, sub, per, thumbs){
+  // strip shows small previews; the full page is only opened when you tap one
+  const urls = files.map((f, i) => (thumbs && thumbs[i]) ? URL.createObjectURL(thumbs[i]) : null);
   const card = m.querySelector('.bx-card');
   const totalMB = (files.reduce((a, f) => a + f.size, 0) / (1024 * 1024)).toFixed(1);
   const GROUP = 10;
@@ -5157,7 +5228,8 @@ function shareResult(m, batch, entries, files, failed, pagesForPrompt, mode, ids
     : 'Share ' + (sent + 1) + '\u2013' + Math.min(files.length, sent + GROUP) + ' of ' + files.length;
   card.innerHTML = '<div class="bx-head"><h3>' + batch.id + ' \u00b7 ' + entries.length + ' design' + (entries.length === 1 ? '' : 's') + '</h3><button class="bx-x" id="bxX">\u2715</button></div>'
     + '<p class="bx-sub">' + files.length + ' file' + (files.length === 1 ? '' : 's') + ' \u00b7 ' + totalMB + ' MB \u00b7 tap a page to look closer</p>'
-    + (failed.length ? '<p class="bx-warn">Couldn\u2019t draw ' + failed.map(pad2).join(', ') + '. <button class="bx-link" id="bxRetry">Try again</button></p>' : '')
+    + (failed.includes(-1) ? '<p class="bx-warn">Your phone\u2019s storage is full, so this batch\u2019s numbers weren\u2019t saved \u2014 the images are fine.</p>' : '')
+    + (failed.filter(n => n > 0).length ? '<p class="bx-warn">Couldn\u2019t draw ' + failed.filter(n => n > 0).map(pad2).join(', ') + '. <button class="bx-link" id="bxRetry">Try again</button></p>' : '')
     + '<div class="bx-strip">' + files.map((f, i) => urls[i]
         ? '<img src="' + urls[i] + '" data-i="' + i + '" alt="">'
         : '<div class="bx-file">' + f.name.replace(/[<>]/g, '') + '</div>').join('') + '</div>'
@@ -5168,9 +5240,15 @@ function shareResult(m, batch, entries, files, failed, pagesForPrompt, mode, ids
   m.querySelector('#bxX').onclick = close;
   const retry = m.querySelector('#bxRetry');
   if(retry) retry.onclick = () => { urls.forEach(u => u && URL.revokeObjectURL(u)); shareMake(m, ids, sub || batch, mode, per); };
+  if(files.length > 10){
+    const note = document.createElement('p'); note.className = 'bx-sub';
+    note.textContent = 'iPhone sends up to 10 at a time \u2014 tap Share again for the next 10.';
+    m.querySelector('#bxShare').after(note);
+  }
   m.querySelectorAll('.bx-strip img').forEach(im => im.onclick = () => {
+    const full = URL.createObjectURL(files[+im.dataset.i]);
     const z = document.createElement('div'); z.className = 'bx-zoom';
-    z.innerHTML = '<div class="bx-zoom-in"><img src="' + im.src + '" alt=""></div><button class="bx-x bx-zx">\u2715</button>';
+    z.innerHTML = '<div class="bx-zoom-in"><img src="' + full + '" alt=""></div><button class="bx-x bx-zx">\u2715</button>';
     const inner = z.querySelector('.bx-zoom-in'), zi = z.querySelector('img');
     let big = false;
     zi.onclick = (ev) => {          // tap to zoom in where you tapped; tap again to fit
@@ -5178,7 +5256,7 @@ function shareResult(m, batch, entries, files, failed, pagesForPrompt, mode, ids
       big = !big; zi.classList.toggle('big', big);
       if(big) requestAnimationFrame(() => { inner.scrollLeft = fx * zi.offsetWidth - inner.clientWidth / 2; inner.scrollTop = fy * zi.offsetHeight - inner.clientHeight / 2; });
     };
-    z.querySelector('.bx-zx').onclick = () => z.remove();
+    z.querySelector('.bx-zx').onclick = () => { z.remove(); setTimeout(() => URL.revokeObjectURL(full), 500); };
     document.body.appendChild(z);
   });
   // iPhone only opens the share sheet straight from a tap - everything is ready before this.
@@ -5211,6 +5289,7 @@ function shareResult(m, batch, entries, files, failed, pagesForPrompt, mode, ids
   const b = document.getElementById('viewerSelBtn'); if(!b) return;
   b.onclick = () => {
     const id = viewerState.ids[viewerState.index]; if(!id) return;
+    if(!selMode) selRestore();            // v14.70: carry on from the selection you left with Done
     if(selected.has(id)) selected.delete(id); else selected.add(id);
     selSave(); updateViewerUI();
     if(navigator.vibrate) navigator.vibrate(6);
