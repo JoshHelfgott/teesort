@@ -604,6 +604,9 @@
       <h3 style="margin-top:16px">📤 Shared batches</h3>
       <div style="font-size:11px;color:rgba(255,255,255,.55);line-height:1.45;margin-bottom:6px">Every time you Share from Select mode it's saved here with its numbers. Tap one, or type its name (like <b>B7</b>, or <b>B7 2 7 13</b>) in search.</div>
       <div id="batchList"></div>
+      <h3 style="margin-top:16px">🤖 Claude's picks</h3>
+      <div style="font-size:11px;color:rgba(255,255,255,.55);line-height:1.45;margin-bottom:6px">Every ranking keeps Claude's top 10 with scores and reasons, apart from your own Keep/Fix/Reject and stars. Tap one, or type its name (like <b>R3</b>) in search.</div>
+      <div id="picksList"></div>
       <details style="margin-top:10px"><summary style="font-size:13px;color:rgba(255,255,255,.8)">Review prompt for other AIs</summary>
         <div style="font-size:11px;color:rgba(255,255,255,.5);margin:6px 0">[N], [BATCH] and [PAGES] are filled in for you.</div>
         <textarea id="reviewPromptText" rows="9" style="width:100%;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#fff;font-size:12.5px;padding:10px;font-family:inherit;line-height:1.45;-webkit-appearance:none"></textarea>
@@ -1326,7 +1329,7 @@ function render(){
 function renderContext(){
   const shirt = state.settings.shirtMode === 'auto' ? 'Auto' : (state.settings.shirtMode === 'black' ? 'Black' : 'White');
   const sz = state.settings.size === 'auto' ? '' : ' \u00b7 ' + (ZONES[state.settings.size]?.label || state.settings.size);
-  $('ctxText').textContent = `v14.67 \u00b7 ${shirt}${sz} \u00b7 ${state.designs.length} ${state.designs.length===1?'design':'designs'}`;
+  $('ctxText').textContent = `v14.68 \u00b7 ${shirt}${sz} \u00b7 ${state.designs.length} ${state.designs.length===1?'design':'designs'}`;
 }
 
 function renderFilters(){
@@ -2791,7 +2794,7 @@ async function foChampion(id){
   const losers = f.losers.slice();
   const d = state.designs.find(x => x.id === id);
   // Commit the decision: champion becomes a finalist and Kept.
-  if(d){ d.finalist = true; if(d.status !== 'round1') d.status = 'round1'; persistSoon(d); }
+  if(d){ d.finalist = true; persistSoon(d); }      // v14.68: starred (bookmark) only - Keep stays your call
   f.championId = id;
   // v14.64: undo here used to let you crown a second champion with both kept
   const undoBtn = document.getElementById('foUndo'); if(undoBtn) undoBtn.disabled = true;
@@ -3026,7 +3029,7 @@ async function selApply(fn, label){
   showToast(label.replace('{n}', ids.length));
   selSetMode(false); renderFilters(); renderGrid();
 }
-selWire('selStar',   () => selApply(async d => { d.finalist = true; if(d.status !== 'round1') d.status = 'round1'; persistSoon(d); }, 'Starred {n}'));
+selWire('selStar',   () => selApply(async d => { d.finalist = true; persistSoon(d); }, 'Starred {n}'));   // v14.68: star only, no Keep
 selWire('selKeep',   () => selApply(async d => { d.status = 'round1'; persistSoon(d); }, 'Kept {n}'));
 selWire('selReject', () => selApply(async d => { d.status = 'rejected'; persistSoon(d); }, 'Rejected {n}'));
 const _foBtn = document.getElementById('faceoffBtn'); if(_foBtn) _foBtn.addEventListener('click', rankEntry);
@@ -3365,18 +3368,37 @@ function aiMakeFinal(q, ids){
 // v14.59: each finished ranking is remembered as its own batch (when, how many, its top 5),
 // so a later ranking can be compared against exactly the one you pick.
 const AI_RUNS_STORE = 'teesort_ai_runs';
-function aiRunsGet(){ try { return JSON.parse(localStorage.getItem(AI_RUNS_STORE) || '[]'); } catch(e){ return []; } }
-function aiRunSave(at, n, topIds){
-  if(!topIds.length) return;
-  const runs = aiRunsGet().filter(r => r.at !== at);
-  runs.unshift({at, n, top: topIds.slice(0, 5)});
-  try { localStorage.setItem(AI_RUNS_STORE, JSON.stringify(runs.slice(0, 8))); } catch(e){}
+function aiRunsGet(){
+  let runs = []; try { runs = JSON.parse(localStorage.getItem(AI_RUNS_STORE) || '[]'); } catch(e){}
+  // older records: give them an R number once
+  let changed = false;
+  runs.slice().reverse().forEach(r => { if(!r.id){ r.id = aiRunNewId(); changed = true; } });
+  if(changed) try { localStorage.setItem(AI_RUNS_STORE, JSON.stringify(runs)); } catch(e){}
+  return runs;
+}
+function aiRunNewId(){
+  let n = 0; try { n = +localStorage.getItem('teesort_run_n') || 0; } catch(e){}
+  n++; try { localStorage.setItem('teesort_run_n', String(n)); } catch(e){}
+  return 'R' + n;
+}
+// v14.68: Claude's picks are kept as their own record - when, how many it saw, its top 10
+// with scores and reasons, and which model - separate from your Keep/Fix/Reject and stars.
+function aiRunSave(at, n, tops){
+  if(!tops.length) return;
+  const prev = aiRunsGet();
+  const old = prev.find(r => r.at === at);
+  const runs = prev.filter(r => r.at !== at);
+  const picks = tops.slice(0, 10).map(t => typeof t === 'string' ? {id: t}
+    : {id: t.id, score: t.score, reason: String(t.reason || '').slice(0, 200)});
+  runs.unshift({id: (old && old.id) || aiRunNewId(), at, n, model: aiGetModel(),
+    top: picks.slice(0, 5).map(p => p.id), picks});
+  try { localStorage.setItem(AI_RUNS_STORE, JSON.stringify(runs.slice(0, 30))); } catch(e){}
 }
 function aiRunWinners(run, excludeSet){
   return (run.top || []).filter(id => {
     if(excludeSet.has(id)) return false;
     const d = state.designs.find(x => x.id === id);
-    return d && d.blob && d.status !== 'rejected' && d.status !== 'archived';
+    return d && d.blob;            // v14.68: no Keep/Reject filtering - picks stand as Claude made them
   });
 }
 function aiRunLabel(r){
@@ -3384,12 +3406,12 @@ function aiRunLabel(r){
   const sameDay = d.toDateString() === now.toDateString();
   const when = sameDay ? 'today ' + d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})
     : d.toLocaleDateString([], {month:'short', day:'numeric'});
-  return when + ' \u00b7 ' + r.n + ' designs';
+  return (r.id ? r.id + ' \u00b7 ' : '') + when + ' \u00b7 ' + r.n + ' designs';
 }
 function aiPickChamps(excludeIds){
   const ex = new Set(excludeIds);
   return state.designs
-    .filter(d => !ex.has(d.id) && d.blob && d.aiScore != null && d.status !== 'rejected' && d.status !== 'archived')
+    .filter(d => !ex.has(d.id) && d.blob && d.aiScore != null)
     .sort((a, b) => b.aiScore - a.aiScore).slice(0, AI_CHAMPS).map(d => d.id);
 }
 function aiQueueEdit(fn){ const q = aiQueueGet(); if(!q) return null; aiQueueNorm(q); fn(q); aiQueueSet(q); return q; }
@@ -3605,7 +3627,7 @@ function aiShowPaused(msg){
   if(end) end.onclick = () => {
     const r = aiRunResults(q); const cs = new Set(q.champs || []);
     const own = r.filter(x => !cs.has(x.id));
-    aiRunSave(q.at, own.length, own.map(x => x.id));
+    aiRunSave(q.at, own.length, own);
     aiQueueSet(null); aiQueueStatusRender();
     foRenderRanked(r, {champs: (q.champs || []).length, champIds: q.champs || [], rounds: q.round || 1});
   };
@@ -3633,7 +3655,7 @@ async function aiRunUI(){
       if(r.results && r.results.length){
         const cs = new Set(r.champIds || []);
         const own = r.results.filter(x => !cs.has(x.id));
-        aiRunSave(r.at, own.length, own.map(x => x.id));
+        aiRunSave(r.at, own.length, own);
         showToast('Ranking finished \u2014 sort by Claude\u2019s score to see it');
       }
       return;
@@ -3643,9 +3665,10 @@ async function aiRunUI(){
     {
       const cs = new Set(r.champIds || []);
       const own = r.results.filter(x => !cs.has(x.id));
-      aiRunSave(r.at, own.length, own.map(x => x.id));
+      aiRunSave(r.at, own.length, own);
     }
-    foRenderRanked(r.results, {rounds: r.rounds, champs: r.champs, champIds: r.champIds, cost: r.cost});
+    foRenderRanked(r.results, {rounds: r.rounds, champs: r.champs, champIds: r.champIds, cost: r.cost,
+      runId: (aiRunsGet().find(x => x.at === r.at) || {}).id});
   } catch(err){
     if(!faceoff) return;
     const msg = String((err && err.message) || 'Something went wrong').replace(/[<>]/g,'');
@@ -3678,13 +3701,14 @@ async function foRenderRanked(results, opts){
   const champSet = new Set(opts.champIds || []);
   const newOnes = results.filter(r => !champSet.has(r.id));    // designs from before are never bulk-rejected here
   const canFinal = false;   // v14.56: the tournament's last round already is the final
-  body.innerHTML = (canFinal ? '<button class="fo-opt" id="rkFinal" style="width:100%;margin:0 0 10px"><b>🏆 Final round · top 12 side by side</b></button>' : '')
+  const savedAs = opts.runId ? '<div class="fo-sub" style="text-align:center;margin:0 0 8px">Saved as Claude\u2019s picks <b>' + opts.runId + '</b> \u00b7 type ' + opts.runId + ' in search to see them again</div>' : '';
+  body.innerHTML = savedAs + (canFinal ? '<button class="fo-opt" id="rkFinal" style="width:100%;margin:0 0 10px"><b>🏆 Final round · top 12 side by side</b></button>' : '')
     + ((opts.rounds > 1 || opts.champs) ? '<div class="fo-sub" style="text-align:center;margin:0 0 8px;color:#f3c24b">🏆 '
         + (opts.rounds > 1 ? opts.rounds + ' rounds' : '1 round')
         + (opts.champs ? ' · ' + opts.champs + ' winners from an earlier ranking were included (tagged)' : ' · the top ones were judged against each other') + '</div>' : '')
     + '<div class="fo-ranklist" id="rkList"></div>'
     + '<div class="fo-actions" style="max-width:none;margin-top:4px">'
-    + '<button class="fo-btn primary" id="rkStarTop" style="background:#f3c24b;color:#0d0c10">⭐ Star top 3</button>'
+    + '<button class="fo-btn primary" id="rkStarTop" style="background:#f3c24b;color:#0d0c10">Select top ' + Math.min(5, results.length) + ' to share</button>'
     + (newOnes.length > 4 ? '<button class="fo-btn danger" id="rkRejectBottom">✕ Reject bottom ' + Math.floor(newOnes.length / 2) + (champSet.size ? ' new' : '') + '</button>' : '')
     + '<button class="fo-btn ghost" id="rkDone">Done</button></div>';
   const list = document.getElementById('rkList');
@@ -3727,25 +3751,22 @@ async function foRenderRanked(results, opts){
   list.querySelectorAll('[data-star]').forEach(btn => {
     btn.addEventListener('click', async () => {
       const d = state.designs.find(x => x.id === btn.dataset.star); if(!d) return;
-      d.finalist = !d.finalist;
-      if(d.finalist && d.status !== 'round1') d.status = 'round1';
+      d.finalist = !d.finalist;           // v14.68: a star is your bookmark - it no longer sets Keep
       persistSoon(d);
       btn.classList.toggle('on', d.finalist);
       if(navigator.vibrate) navigator.vibrate(6);
     });
   });
-  document.getElementById('rkStarTop').onclick = async () => {
-    for(const r of results.slice(0, 3)){
-      const d = state.designs.find(x => x.id === r.id); if(!d) continue;
-      d.finalist = true; if(d.status !== 'round1') d.status = 'round1';
-      persistSoon(d);
-    }
-    list.querySelectorAll('[data-star]').forEach(b => {
-      const d = state.designs.find(x => x.id === b.dataset.star);
-      if(d) b.classList.toggle('on', !!d.finalist);
-    });
-    renderFilters();
-    showToast('Starred the top 3');
+  // v14.68: this used to star AND Keep Claude's top 3. Claude's picks are now saved on
+  // their own (R1, R2... in Settings), and this just selects them - nothing about your
+  // own Keep/Fix/Reject or stars changes.
+  document.getElementById('rkStarTop').onclick = () => {
+    const top = results.slice(0, 5).map(r => r.id);
+    closeFaceoff();
+    selected.clear(); top.forEach(id => selected.add(id));
+    selSetMode(true);
+    selSync(); selSave();
+    showToast('Claude\u2019s top ' + top.length + ' selected \u2014 tap Share');
   };
   const rb = document.getElementById('rkRejectBottom');
   if(rb) rb.onclick = async () => {
@@ -4796,7 +4817,15 @@ function batchNewId(){
   n++; try { localStorage.setItem(BATCH_N, String(n)); } catch(e){}
   return 'B' + n;
 }
-function batchFind(id){ id = String(id || '').toUpperCase(); return batchesGet().find(b => b.id === id) || null; }
+function batchFind(id){
+  id = String(id || '').toUpperCase();
+  if(/^R\d+$/.test(id)){          // Claude's picks from ranking R#, numbered by Claude's order
+    const r = aiRunsGet().find(x => x.id === id); if(!r) return null;
+    const list = (r.picks && r.picks.length) ? r.picks : (r.top || []).map(t => ({id: t}));
+    return {id, at: r.at, picks: true, items: list.map((p, i) => ({n: i + 1, id: p.id}))};
+  }
+  return batchesGet().find(b => b.id === id) || null;
+}
 function pad2(n){ return String(n).padStart(2, '0'); }
 function batchCreate(ids, perSheet){
   const id = batchNewId();
@@ -4813,7 +4842,7 @@ function batchCreate(ids, perSheet){
 
 // --- Finding a batch again: the search box understands "B7" and "B7 2 7 13" ---
 function batchParseSearch(q){
-  const m = String(q || '').trim().match(/^#?(b\d+)\b[\s,:#-]*(.*)$/i);
+  const m = String(q || '').trim().match(/^#?([br]\d+)\b[\s,:#-]*(.*)$/i);
   if(!m) return null;
   const b = batchFind(m[1]); if(!b) return null;
   const nums = (m[2].match(/\d{1,3}/g) || []).map(Number).filter(n => b.items.some(i => i.n === n));
@@ -4837,7 +4866,8 @@ function batchBannerRender(){
     const lb = document.querySelector('.libbar'); if(lb) lb.after(el); else return;
   }
   el.style.display = 'flex';
-  el.innerHTML = '<span class="bb-t"><b>' + v.id + '</b> \u00b7 ' + (v.nums ? 'showing ' + v.shown + ' of ' + v.total : v.total + ' designs') + '</span>'
+  const isPicks = /^R/.test(v.id);
+  el.innerHTML = '<span class="bb-t"><b>' + v.id + '</b> \u00b7 ' + (isPicks ? 'Claude\u2019s picks \u00b7 ' : '') + (v.nums ? 'showing ' + v.shown + ' of ' + v.total : v.total + ' designs') + '</span>'
     + '<button id="bbFind">Find numbers</button>'
     + (v.nums ? '<button id="bbAll">All</button>' : '')
     + '<button id="bbClose" aria-label="Close batch">\u2715</button>';
@@ -5114,8 +5144,22 @@ function shareResult(m, batch, entries, files, failed, pagesForPrompt, mode, ids
   };
 })();
 
+// --- Claude's picks list in Settings ---
+function picksListRender(){
+  const el = document.getElementById('picksList'); if(!el) return;
+  const runs = aiRunsGet().slice(0, 12);
+  if(!runs.length){ el.innerHTML = '<div class="bx-sub">None yet \u2014 they appear after a ranking.</div>'; return; }
+  const short = m => ({'claude-opus-5-5':'Opus 5.5','claude-sonnet-5-5':'Sonnet 5.5','claude-haiku-5-5':'Haiku 5.5'})[m] || '';
+  el.innerHTML = runs.map(r => '<button class="ghost bx-row" data-b="' + r.id + '"><b>' + r.id + '</b> \u00b7 top of ' + r.n
+    + ' \u00b7 ' + new Date(r.at).toLocaleDateString([], {month:'short', day:'numeric'}) + (r.model ? ' \u00b7 ' + short(r.model) : '') + '</button>').join('');
+  el.querySelectorAll('[data-b]').forEach(btn => btn.onclick = () => {
+    const s = document.getElementById('libSearch'); if(s) s.value = btn.dataset.b;
+    state.search = btn.dataset.b; closeSettings(); resetPagination(); renderGrid();
+  });
+}
 // --- Recent batches in Settings ---
 function batchListRender(){
+  picksListRender();
   const el = document.getElementById('batchList'); if(!el) return;
   const all = batchesGet().slice(0, 12);
   if(!all.length){ el.innerHTML = '<div class="bx-sub">None yet \u2014 select designs, then tap Share.</div>'; return; }
