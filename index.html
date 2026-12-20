@@ -756,7 +756,9 @@
       <div class="seg-mini">
         <div class="seg-mini-label">Position <span class="reset" id="dResetPos">Reset</span></div>
         <input type="range" id="dvOffset" min="-50" max="50" value="0" step="1">
-        <div class="slider-labels"><span>\u2191 Up</span><span>Down \u2193</span></div>
+        <div class="slider-labels"><span>&uarr; Up</span><span>Down &darr;</span></div>
+        <input type="range" id="dhOffset" min="-60" max="60" value="0" step="1" style="margin-top:6px">
+        <div class="slider-labels"><span>&larr; Left</span><span>Right &rarr;</span></div>
       </div>
     </div>
     <div class="seg-status" id="segStatus" style="grid-template-columns:repeat(4,1fr)">
@@ -969,6 +971,7 @@ const ZONES_BACK = {
   'full':       {maxW:0.390, maxH:0.480, topY:0.165, centerX:0.500, label:'Full back'}
 };
 const ZONES = ZONES_FRONT; // for backward compat references
+const MOCKUP_CENTER = {front_black:0.504, front_white:0.515, back_black:0.515, back_white:0.480};
 function getZones(side){ return side === 'back' ? ZONES_BACK : ZONES_FRONT; }
 
 let state = {
@@ -1130,7 +1133,7 @@ const compositeCache = new Map();
 const CACHE_LIMIT = 400;
 function cacheKey(d, settings, outputW){
   const k = (d.knockoutOverride != null) ? d.knockoutOverride : settings.knockout;
-  return [d.id, d.shirtOverride||'', d.sizeOverride||'', d.vOffsetOverride||0,
+  return [d.id, d.shirtOverride||'', d.sizeOverride||'', d.vOffsetOverride||0, d.hOffsetOverride||0,
           d.side||'front', settings.shirtMode, settings.size, k, outputW].join('|');
 }
 function invalidateCache(id){
@@ -1252,9 +1255,12 @@ async function composite(d, settings, outputW){
   const maxH = zone.maxH * H;
   const scale = Math.min(maxW / bbox.w, maxH / bbox.h);
   const drawW = bbox.w * scale, drawH = bbox.h * scale;
-  // Center on the SHIRT's center (zone.centerX), not the canvas center.
-  const centerX = (zone.centerX != null) ? zone.centerX : 0.5;
-  const drawX = centerX * W - drawW / 2;
+  // Center on the SHIRT's center, not the canvas center. v14.71: the four shirt photos
+  // aren't framed identically - measured each one's chest centre line (mirror symmetry of
+  // its outline) so a design no longer jumps sideways when you flip black/white or front/back.
+  const centerX = MOCKUP_CENTER[side + '_' + shirtColor] || zone.centerX || 0.5;
+  const hOff = (d.hOffsetOverride || 0) / 1000;      // positive = right
+  const drawX = centerX * W - drawW / 2 + hOff * W;
   // vOffset positive = up, negative = down (intuitive)
   const vOff = (d.vOffsetOverride || 0) / 1000;
   const drawY = zone.topY * H - vOff * H;
@@ -1314,7 +1320,7 @@ function shirtBadgeText(d){
 }
 
 function isEdited(d){
-  return !!(d.shirtOverride || d.sizeOverride || d.vOffsetOverride || d.knockoutOverride != null);
+  return !!(d.shirtOverride || d.sizeOverride || d.vOffsetOverride || d.hOffsetOverride || d.knockoutOverride != null);
 }
 
 const _saveChain = new Map();
@@ -1346,7 +1352,7 @@ function render(){
 function renderContext(){
   const shirt = state.settings.shirtMode === 'auto' ? 'Auto' : (state.settings.shirtMode === 'black' ? 'Black' : 'White');
   const sz = state.settings.size === 'auto' ? '' : ' \u00b7 ' + (ZONES[state.settings.size]?.label || state.settings.size);
-  $('ctxText').textContent = `v14.70 \u00b7 ${shirt}${sz} \u00b7 ${state.designs.length} ${state.designs.length===1?'design':'designs'}`;
+  $('ctxText').textContent = `v14.71 \u00b7 ${shirt}${sz} \u00b7 ${state.designs.length} ${state.designs.length===1?'design':'designs'}`;
 }
 
 function renderFilters(){
@@ -2093,7 +2099,8 @@ function syncDetailControls(){
   document.querySelectorAll('#dSizeSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === d.sizeOverride));
   document.querySelectorAll('#dShirtSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === d.shirtOverride));
   document.querySelectorAll('#dSideSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === (d.side || 'front')));
-  $('dvOffset').value = d.vOffsetOverride || 0;
+  $('dvOffset').value = -(d.vOffsetOverride || 0);
+  $('dhOffset').value = d.hOffsetOverride || 0;
 }
 
 function updateDetailHeader(){
@@ -2231,7 +2238,7 @@ let posTimer;
 $('dvOffset').addEventListener('input', e => {
   const d = state.designs.find(x => x.id === state.activeId);
   if(!d) return;
-  d.vOffsetOverride = +e.target.value;
+  d.vOffsetOverride = -e.target.value;   // v14.71: left end is Up (it used to move it down)
   invalidateCache(d.id);
   clearTimeout(posTimer);
   posTimer = setTimeout(() => renderDetailCanvas(), 80);
@@ -2239,16 +2246,30 @@ $('dvOffset').addEventListener('input', e => {
 $('dvOffset').addEventListener('change', async e => {
   const d = state.designs.find(x => x.id === state.activeId);
   if(!d) return;
-  d.vOffsetOverride = +e.target.value;
+  d.vOffsetOverride = -e.target.value;
+  persistSoon(d);
+});
+$('dhOffset').addEventListener('input', e => {
+  const d = state.designs.find(x => x.id === state.activeId);
+  if(!d) return;
+  d.hOffsetOverride = +e.target.value;
+  invalidateCache(d.id);
+  clearTimeout(posTimer);
+  posTimer = setTimeout(() => renderDetailCanvas(), 80);
+});
+$('dhOffset').addEventListener('change', e => {
+  const d = state.designs.find(x => x.id === state.activeId);
+  if(!d) return;
+  d.hOffsetOverride = +e.target.value;
   persistSoon(d);
 });
 $('dResetPos').onclick = async () => {
   const d = state.designs.find(x => x.id === state.activeId);
   if(!d) return;
-  d.vOffsetOverride = 0;
+  d.vOffsetOverride = 0; d.hOffsetOverride = 0;
   invalidateCache(d.id);
   persistSoon(d);
-  $('dvOffset').value = 0;
+  $('dvOffset').value = 0; $('dhOffset').value = 0;
   renderDetailCanvas();
 };
 
@@ -4928,7 +4949,7 @@ function batchItems(ids){
     const d = state.designs.find(x => x.id === did);
     return {n: i + 1, id: did, name: (d && d.name) || '',
       shirt: d ? resolvedShirt(d, state.settings) : '', size: d ? resolvedSize(d, state.settings) : '',
-      side: (d && d.side) || 'front', vOff: (d && d.vOffsetOverride) || 0, bytes: (d && d.blob) ? d.blob.size : 0};
+      side: (d && d.side) || 'front', vOff: (d && d.vOffsetOverride) || 0, hOff: (d && d.hOffsetOverride) || 0, bytes: (d && d.blob) ? d.blob.size : 0};
   });
 }
 // Saves the batch record; returns false if the phone's storage refused it.
@@ -5032,7 +5053,9 @@ function selRestore(){
 }
 
 // --- Rendering (from the original artwork, never from screenshots) ---
-var SHEET_CELL_W = 1400;          // each shirt on a sheet; the 4-up sheet is 2920px wide
+// v14.71: bigger shirts so you can zoom in. 2 or 4 per image: 1800px per shirt (sheet 3720px
+// wide). 6 per image: 1600px, so the sheet stays under iPhone's 16.7-megapixel canvas limit.
+var SHEET_CELL_W = 1800, SHEET_CELL_W_TALL = 1600, SINGLE_W = 2200;
 async function batchShirtImg(d, w){
   const url = await _withTimeout(composite(d, state.settings, w), 30000);
   return await loadImage(url, 20000);
@@ -5058,7 +5081,7 @@ function sheetLayout(per, count){
 }
 async function renderSheet(entries, page, pages, batchId, per, isCancelled, onItem){
   const {cols, rows} = sheetLayout(per, pages === 1 ? entries.length : null);
-  const CW = SHEET_CELL_W, CH = Math.round(CW * 0.75), M = 40, NUM = 150, HEAD = 96;
+  const CW = rows >= 3 ? SHEET_CELL_W_TALL : SHEET_CELL_W, CH = Math.round(CW * 0.75), M = 40, NUM = 150, HEAD = 96;
   const W = cols * CW + (cols + 1) * M, H = HEAD + rows * (NUM + CH) + rows * M;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
@@ -5096,7 +5119,7 @@ async function renderSheet(entries, page, pages, batchId, per, isCancelled, onIt
 async function renderSingle(e, batchId){
   const d = state.designs.find(z => z.id === e.id);
   if(!d || !d.blob) throw new Error('missing');
-  const W = 1800, CH = Math.round(W * 0.75), STRIP = 170;
+  const W = SINGLE_W, CH = Math.round(W * 0.75), STRIP = 170;
   const im = await batchShirtImg(d, W);
   const c = document.createElement('canvas'); c.width = W; c.height = STRIP + CH;
   const x = c.getContext('2d');
