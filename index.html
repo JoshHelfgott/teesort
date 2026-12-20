@@ -330,6 +330,43 @@
     touch-action:manipulation;cursor:pointer;
     transition:transform .1s,background .15s}
   .viewer-size-pill:active{transform:scale(.93);background:#fff;color:#111}
+  .viewer-sel-pill{position:absolute;left:14px;bottom:calc(env(safe-area-inset-bottom) + 90px);z-index:6;height:38px;padding:0 14px;border-radius:19px;
+    background:rgba(20,20,22,.94);color:#fff;font-size:13px;font-weight:700;border:1px solid rgba(255,255,255,.18);box-shadow:0 4px 16px rgba(0,0,0,.5);
+    -webkit-appearance:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  /* v14.67 numbered batches */
+  .batch-num{position:absolute;left:50%;top:6px;transform:translateX(-50%);z-index:4;background:#fff;color:#000;font-weight:900;font-size:17px;
+    padding:2px 9px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.45);font-variant-numeric:tabular-nums;pointer-events:none}
+  .grid.cols-4 .batch-num{font-size:13px;padding:1px 6px}
+  #batchBanner{display:none;align-items:center;gap:8px;padding:8px 12px;background:#1f1d14;border-top:1px solid rgba(243,194,75,.35);font-size:13px;color:#f3c24b}
+  #batchBanner .bb-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #batchBanner button{flex:0 0 auto;height:32px;padding:0 11px;border-radius:9px;border:0;background:#f3c24b;color:#0d0c10;font-weight:700;font-size:12.5px;font-family:inherit;-webkit-appearance:none}
+  #batchBanner #bbClose,#batchBanner #bbAll{background:rgba(255,255,255,.12);color:#fff}
+  .bx-overlay{position:fixed;inset:0;z-index:92;background:rgba(0,0,0,.78);display:flex;align-items:flex-end;justify-content:center}
+  .bx-card{width:100%;max-width:520px;max-height:92vh;overflow-y:auto;background:#141417;border-radius:20px 20px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));color:#fff}
+  .bx-card h3{margin:0 0 4px;font-size:18px}
+  .bx-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .bx-x{width:40px;height:40px;border-radius:50%;border:0;background:#2c2c31;color:#fff;font-size:16px;-webkit-appearance:none}
+  .bx-sub{font-size:12.5px;color:rgba(255,255,255,.6);margin:4px 0 10px;line-height:1.4}
+  .bx-warn{font-size:12.5px;color:#ffb4a8;margin:0 0 10px}
+  .bx-link{background:none;border:0;color:#f3c24b;font-weight:700;font-size:12.5px;padding:0;-webkit-appearance:none}
+  .bx-seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px;align-items:center}
+  .bx-seg button{flex:1 1 auto;height:40px;padding:0 10px;border-radius:10px;border:1px solid #3a3a40;background:#1f1f24;color:#fff;font-size:13px;font-weight:600;font-family:inherit;-webkit-appearance:none}
+  .bx-seg button.on{background:#fff;color:#000;border-color:#fff}
+  .bx-seg.small span{font-size:12.5px;color:rgba(255,255,255,.6);margin-right:4px}
+  .bx-seg.small button{flex:0 0 52px;height:34px}
+  .bx-primary{width:100%;height:50px;border:0;border-radius:14px;background:#fff;color:#000;font-size:16px;font-weight:800;font-family:inherit;margin-top:6px;-webkit-appearance:none}
+  .bx-primary:disabled{opacity:.4}
+  .bx-ghost{width:100%;height:44px;border:0;border-radius:12px;background:#2c2c31;color:#fff;font-size:14.5px;font-weight:600;font-family:inherit;margin-top:8px;-webkit-appearance:none}
+  .bx-strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin-bottom:6px}
+  .bx-strip img{flex:0 0 auto;height:190px;border-radius:8px;background:#fff;scroll-snap-align:start}
+  .bx-file{flex:0 0 auto;height:60px;padding:0 12px;display:flex;align-items:center;border-radius:8px;background:#232328;font-size:12px}
+  .bx-zoom{position:fixed;inset:0;z-index:94;background:#000}
+  .bx-zoom-in{position:absolute;inset:0;overflow:auto;display:flex;-webkit-overflow-scrolling:touch}
+  .bx-zoom-in img{max-width:100%;max-height:100%;margin:auto}
+  .bx-zoom-in img.big{max-width:none;max-height:none;width:auto}
+  .bx-zx{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px}
+  #bxNumText{width:100%;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#fff;font-size:15px;padding:10px;font-family:inherit;-webkit-appearance:none}
+  .viewer-sel-pill.on{background:#f3c24b;color:#0d0c10;border-color:#f3c24b}
   .viewer-size-pill svg{width:12px;height:12px;opacity:.55}
   /* v14.9 per-card size pill: bottom-right of each grid card, thumb reach */
   .card-size-pill{position:absolute;bottom:8px;right:8px;z-index:5;
@@ -472,13 +509,14 @@
   <span class="cnt" id="selCount">0</span>
   <button id="selAll" style="opacity:.6;font-weight:600">Select all</button>
   <button id="selNone">Clear</button>
-  <button id="selDone" style="margin-left:auto">Done</button>
+  <button id="sel1v1" style="opacity:.55;font-weight:600;margin-left:auto">1v1</button>
+  <button id="selDone">Done</button>
   <span class="brk"></span>
   <button class="gold" id="selRank">🤖 Rank</button>
+  <button id="selShare" style="background:#fff;color:#000">Share</button>
   <button id="selStar">⭐</button>
   <button id="selKeep">✓ Keep</button>
-  <button id="selReject">✕ Reject</button>
-  <button id="sel1v1" style="opacity:.55;font-weight:600">1v1</button>
+  <button id="selReject">✕</button>
 </div>
 <div class="toast" id="toast">
   <span class="pulse"></span>
@@ -562,6 +600,18 @@
         <button class="ghost" id="tasteReset" style="margin-top:0;flex:1 1 0;width:auto;min-width:0">Reset to draft</button>
       </div>
       <div style="font-size:11px;margin-top:6px" id="tasteStatus"></div>
+
+      <h3 style="margin-top:16px">📤 Shared batches</h3>
+      <div style="font-size:11px;color:rgba(255,255,255,.55);line-height:1.45;margin-bottom:6px">Every time you Share from Select mode it's saved here with its numbers. Tap one, or type its name (like <b>B7</b>, or <b>B7 2 7 13</b>) in search.</div>
+      <div id="batchList"></div>
+      <details style="margin-top:10px"><summary style="font-size:13px;color:rgba(255,255,255,.8)">Review prompt for other AIs</summary>
+        <div style="font-size:11px;color:rgba(255,255,255,.5);margin:6px 0">[N], [BATCH] and [PAGES] are filled in for you.</div>
+        <textarea id="reviewPromptText" rows="9" style="width:100%;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#fff;font-size:12.5px;padding:10px;font-family:inherit;line-height:1.45;-webkit-appearance:none"></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="ghost" id="reviewPromptSave" style="margin-top:0;flex:1 1 0;width:auto;min-width:0">Save prompt</button>
+          <button class="ghost" id="reviewPromptReset" style="margin-top:0;flex:1 1 0;width:auto;min-width:0">Reset</button>
+        </div>
+      </details>
 
       <h3 style="margin-top:16px">⬇ Export</h3>
       <button class="ghost" id="expBundleKeeps" style="margin-top:0">✓ Everything I green-checked</button>
@@ -718,6 +768,7 @@
   </div>
   <div class="viewer-pos top" id="viewerPos">1 / 1</div>
   <div class="viewer-track" id="viewerTrack"></div>
+  <button class="viewer-sel-pill" id="viewerSelBtn" aria-label="Select for sharing">Select</button>
   <button class="viewer-size-pill" id="viewerSizeBtn" aria-label="Toggle size">
     <span id="viewerSizeBtnLabel">15×18</span>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4M21 7H3M7 21l-4-4 4-4M3 17h18"/></svg>
@@ -1275,7 +1326,7 @@ function render(){
 function renderContext(){
   const shirt = state.settings.shirtMode === 'auto' ? 'Auto' : (state.settings.shirtMode === 'black' ? 'Black' : 'White');
   const sz = state.settings.size === 'auto' ? '' : ' \u00b7 ' + (ZONES[state.settings.size]?.label || state.settings.size);
-  $('ctxText').textContent = `v14.66 \u00b7 ${shirt}${sz} \u00b7 ${state.designs.length} ${state.designs.length===1?'design':'designs'}`;
+  $('ctxText').textContent = `v14.67 \u00b7 ${shirt}${sz} \u00b7 ${state.designs.length} ${state.designs.length===1?'design':'designs'}`;
 }
 
 function renderFilters(){
@@ -1322,6 +1373,8 @@ function belongsInCurrentView(d){
   return d.status === state.filter;
 }
 function getFiltered(){
+  // 0. v14.67: "B7" / "B7 2 7 13" in search shows that shared batch, in number order
+  const bv = batchViewList(); if(bv) return bv;
   // 1. status filter (unchanged behaviour)
   let list;
   if(state.filter === 'all') list = state.designs.filter(d => d.status !== 'archived' && d.status !== 'rejected');
@@ -1444,6 +1497,7 @@ function initSizeDelegation(){
 function renderGrid(){
   initSizeDelegation();
   const filtered = getFiltered();
+  batchBannerRender();
   const searching = !!(state.search && state.search.trim());
   const lc = document.getElementById('libCount');
   if(lc) lc.textContent = searching ? `${filtered.length}` : '';
@@ -1509,6 +1563,7 @@ function cardHtml(d){
   return `
     <div class="card${editClass}${d.finalist?' is-finalist':''}" data-id="${d.id}">
       <div class="card-preview">
+        ${(state._batchNums && state._batchNums[d.id]) ? `<span class="batch-num">${pad2(state._batchNums[d.id])}</span>` : ''}
         <div class="card-skeleton"></div>
         <div class="card-tl">
           <button class="badge shirt"><span class="dot" style="background:${dotColor}"></span><span class="shirt-text">${shirtBadgeText(d)}</span>${editPip}${d.exportedAt ? '<span class="export-pip"></span>' : ''}</button>
@@ -2286,7 +2341,7 @@ $('settingsBtn').onclick = openSettings;
 $('closeSettings').onclick = closeSettings;
 $('settingsBg').onclick = closeSettings;
 function openSettings(){
-  try { aiRenderKeyStatus(); tasteRender(); aiModelRender(); } catch(e){}
+  try { aiRenderKeyStatus(); tasteRender(); aiModelRender(); batchListRender(); } catch(e){}
   document.querySelectorAll('#segShirt button').forEach(b => b.classList.toggle('on', b.dataset.v === state.settings.shirtMode));
   document.querySelectorAll('#segSize button').forEach(b => b.classList.toggle('on', b.dataset.v === state.settings.size));
   $('knockout').value = state.settings.knockout;
@@ -2780,6 +2835,7 @@ const selected = new Set();
 let selMode = false, selDrag = false, selAutoTimer = null;
 function selCount(){ return selected.size; }
 function selCountRender(){
+  if(selMode) selSave();
   const c = document.getElementById('selCount'); if(c) c.textContent = selected.size + ' selected';
   const r = document.getElementById('selRank'); if(r) r.textContent = '\ud83e\udd16 Rank' + (selected.size ? ' ' + selected.size : '');
 }
@@ -2789,14 +2845,17 @@ function selSync(){
     el.classList.toggle('selected', selected.has(el.getAttribute('data-id')));
   });
 }
-function selSetMode(on){
+function selSetMode(on, keep){
   selMode = on;
   document.body.classList.toggle('selmode', on);
   const b = document.getElementById('selToggle');
   if(b){ b.classList.toggle('on', on); b.textContent = on ? 'Done' : 'Select'; }
-  if(!on){ selected.clear(); selStopAuto(); }
+  let restored = 0;
+  if(on) restored = selRestore();
+  // v14.67: Done keeps your selection for next time; finishing an action (Keep, Rank...) clears it
+  if(!on){ if(!keep){ try { localStorage.removeItem(SEL_STORE); } catch(e){} } selected.clear(); selStopAuto(); }
   selSync();
-  if(on) showToast('Drag across designs to select · tap one to toggle');
+  if(on) showToast(restored ? restored + ' still selected from before \u00b7 Clear to start fresh' : 'Drag across designs to select · tap one to toggle');
 }
 function selAdd(id){
   if(!id || selected.has(id)) return;
@@ -2947,11 +3006,12 @@ function selEdgeScroll(y){
   }, true);
 })();
 function selWire(id, fn){ const e = document.getElementById(id); if(e) e.onclick = fn; }
-selWire('selToggle', () => selSetMode(!selMode));
-selWire('selDone', () => selSetMode(false));
-selWire('selNone', () => { selected.clear(); selSync(); });
+selWire('selToggle', () => selSetMode(!selMode, true));
+selWire('selDone', () => selSetMode(false, true));
+selWire('selNone', () => { selected.clear(); try { localStorage.removeItem(SEL_STORE); } catch(e){} selSync(); });
 selWire('selAll', () => { getFiltered().forEach(d => selected.add(d.id)); selSync(); });
 selWire('selRank', rankEntry);
+selWire('selShare', shareOpen);
 selWire('sel1v1', () => {
   if(selected.size < 2){ showToast('Select at least 2 for head-to-head'); return; }
   startFaceoff(Array.from(selected));
@@ -3858,6 +3918,7 @@ function openViewer(startId){
 
 function closeViewer(){
   $('viewer').classList.remove('open');
+  if(selected.size && !selMode) selSetMode(true);      // picked some while swiping: carry on with them
   viewerState.ids = [];
   viewerState.zoom = 1;
   $('viewerTrack').innerHTML = '';
@@ -3947,6 +4008,16 @@ function updateViewerUI(){
   // Keep the size button above the caption instead of on top of it.
   const foot = document.querySelector('.viewer-foot'), pill = document.getElementById('viewerSizeBtn');
   if(foot && pill) pill.style.bottom = (foot.offsetHeight + 8) + 'px';
+  const sp = document.getElementById('viewerSelBtn');
+  if(sp){
+    if(foot) sp.style.bottom = (foot.offsetHeight + 8) + 'px';
+    const on = selected.has(d.id);
+    sp.classList.toggle('on', on);
+    sp.textContent = on ? '\u2713 Selected' + (selected.size > 1 ? ' \u00b7 ' + selected.size : '') : 'Select' + (selected.size ? ' \u00b7 ' + selected.size : '');
+  }
+  // in a shared batch, the design's number leads the title
+  const bn = state._batchNums && state._batchNums[d.id];
+  if(bn && viewerState.view !== 'original') $('viewerLabel').textContent = pad2(bn) + ' \u00b7 ' + (d.name || 'Preview');
   $('vaKeep').classList.toggle('on', d.status === 'round1');
   $('vaFix').classList.toggle('on', d.status === 'needs_fixing');
   $('vaReject').classList.toggle('on', d.status === 'rejected');
@@ -4710,6 +4781,357 @@ async function _shareFromSheet(kind){
 
 // v14 finalist migration
 if(state.designs){ state.designs.forEach(d => { if(d.finalist === undefined) d.finalist = false; }); }
+
+// ===== v14.67 Numbered batches =====
+// Select shirts -> Share -> numbered contact sheets / single shirts / original files ->
+// share them with another AI. Every share is saved as a batch (B1, B2...) so "design 7"
+// can be found again: type B7 in search (or "B7 2 7 13"). Sharing never changes a design's
+// Keep/Fix/Reject, star or anything else - it only reads.
+var BATCH_STORE = 'teesort_batches', BATCH_N = 'teesort_batch_n', SEL_STORE = 'teesort_sel';
+var PROMPT_STORE = 'teesort_review_prompt';
+function batchesGet(){ try { return JSON.parse(localStorage.getItem(BATCH_STORE) || '[]'); } catch(e){ return []; } }
+function batchesSet(a){ try { localStorage.setItem(BATCH_STORE, JSON.stringify(a.slice(0, 60))); } catch(e){} }
+function batchNewId(){
+  let n = 0; try { n = +localStorage.getItem(BATCH_N) || 0; } catch(e){}
+  n++; try { localStorage.setItem(BATCH_N, String(n)); } catch(e){}
+  return 'B' + n;
+}
+function batchFind(id){ id = String(id || '').toUpperCase(); return batchesGet().find(b => b.id === id) || null; }
+function pad2(n){ return String(n).padStart(2, '0'); }
+function batchCreate(ids, perSheet){
+  const id = batchNewId();
+  const items = ids.map((did, i) => {
+    const d = state.designs.find(x => x.id === did);
+    return {n: i + 1, id: did, name: (d && d.name) || '',
+      shirt: d ? resolvedShirt(d, state.settings) : '', size: d ? resolvedSize(d, state.settings) : '',
+      side: (d && d.side) || 'front', vOff: (d && d.vOffsetOverride) || 0, bytes: (d && d.blob) ? d.blob.size : 0};
+  });
+  const b = {id, at: Date.now(), perSheet, items};
+  const all = batchesGet(); all.unshift(b); batchesSet(all);
+  return b;
+}
+
+// --- Finding a batch again: the search box understands "B7" and "B7 2 7 13" ---
+function batchParseSearch(q){
+  const m = String(q || '').trim().match(/^#?(b\d+)\b[\s,:#-]*(.*)$/i);
+  if(!m) return null;
+  const b = batchFind(m[1]); if(!b) return null;
+  const nums = (m[2].match(/\d{1,3}/g) || []).map(Number).filter(n => b.items.some(i => i.n === n));
+  return {b, nums: nums.length ? nums : null};
+}
+function batchViewList(){
+  const v = batchParseSearch(state.search);
+  state._batchNums = null; state._batchView = null;
+  if(!v) return null;
+  const items = (v.nums ? v.b.items.filter(i => v.nums.includes(i.n)) : v.b.items).slice().sort((a, b) => a.n - b.n);
+  state._batchNums = {}; items.forEach(i => { state._batchNums[i.id] = i.n; });
+  state._batchView = {id: v.b.id, total: v.b.items.length, shown: items.length, nums: v.nums};
+  return items.map(i => state.designs.find(d => d.id === i.id)).filter(Boolean);
+}
+function batchBannerRender(){
+  let el = document.getElementById('batchBanner');
+  const v = state._batchView;
+  if(!v){ if(el) el.style.display = 'none'; return; }
+  if(!el){
+    el = document.createElement('div'); el.id = 'batchBanner';
+    const lb = document.querySelector('.libbar'); if(lb) lb.after(el); else return;
+  }
+  el.style.display = 'flex';
+  el.innerHTML = '<span class="bb-t"><b>' + v.id + '</b> \u00b7 ' + (v.nums ? 'showing ' + v.shown + ' of ' + v.total : v.total + ' designs') + '</span>'
+    + '<button id="bbFind">Find numbers</button>'
+    + (v.nums ? '<button id="bbAll">All</button>' : '')
+    + '<button id="bbClose" aria-label="Close batch">\u2715</button>';
+  const setQ = q => { const s = document.getElementById('libSearch'); if(s) s.value = q; state.search = q; resetPagination(); renderGrid(); };
+  document.getElementById('bbClose').onclick = () => setQ('');
+  const all = document.getElementById('bbAll'); if(all) all.onclick = () => setQ(v.id);
+  document.getElementById('bbFind').onclick = () => batchFindNumbers(v.id, setQ);
+}
+// Type numbers, or paste what the other AI said ("#2, #7 and #13 are strongest").
+// Only numbers clearly attached to a design reference are taken; nothing is acted on
+// until you tap Show.
+function batchExtractNumbers(text, max){
+  const t = String(text || '');
+  let nums = [];
+  const hash = t.match(/#\s?(\d{1,3})\b/g);
+  if(hash) nums = hash.map(s => +s.replace(/\D/g, ''));
+  else {
+    const re = /\b(?:designs?|numbers?|nos?\.?|shirts?|options?)\s*((?:\d{1,3}\s*(?:,|&|and|or|\/)?\s*)+)/gi;
+    let m; while((m = re.exec(t))) nums.push(...(m[1].match(/\d{1,3}/g) || []).map(Number));
+    if(!nums.length && /^[\d\s,;&and]+$/i.test(t.trim())) nums = (t.match(/\d{1,3}/g) || []).map(Number);
+  }
+  return [...new Set(nums)].filter(n => n >= 1 && n <= max);
+}
+function batchFindNumbers(id, setQ){
+  const b = batchFind(id); if(!b) return;
+  const m = document.createElement('div'); m.className = 'bx-overlay';
+  m.innerHTML = '<div class="bx-card"><h3>Find in ' + b.id + '</h3>'
+    + '<p class="bx-sub">Type numbers (2 7 13) or paste what the other AI said.</p>'
+    + '<textarea id="bxNumText" rows="5" placeholder="e.g. Designs #2, #7 and #13 are the strongest"></textarea>'
+    + '<div id="bxFound" class="bx-sub" style="min-height:18px"></div>'
+    + '<button class="bx-primary" id="bxShow" disabled>Show</button><button class="bx-ghost" id="bxCancel">Cancel</button></div>';
+  document.body.appendChild(m);
+  const ta = m.querySelector('#bxNumText'), found = m.querySelector('#bxFound'), show = m.querySelector('#bxShow');
+  let nums = [];
+  ta.oninput = () => {
+    nums = batchExtractNumbers(ta.value, b.items.length);
+    found.textContent = nums.length ? 'Found: ' + nums.map(pad2).join(', ') : (ta.value.trim() ? 'No design numbers found' : '');
+    show.disabled = !nums.length;
+  };
+  m.querySelector('#bxCancel').onclick = () => m.remove();
+  show.onclick = () => { m.remove(); setQ(b.id + ' ' + nums.join(' ')); };
+  setTimeout(() => ta.focus(), 50);
+}
+
+// --- Selection survives Done, filters and reloads until you clear it ---
+function selSave(){ try { selected.size ? localStorage.setItem(SEL_STORE, JSON.stringify([...selected])) : localStorage.removeItem(SEL_STORE); } catch(e){} }
+function selRestore(){
+  if(selected.size) return 0;
+  let ids = []; try { ids = JSON.parse(localStorage.getItem(SEL_STORE) || '[]'); } catch(e){}
+  ids = ids.filter(id => state.designs.some(d => d.id === id));
+  ids.forEach(id => selected.add(id));
+  return ids.length;
+}
+
+// --- Rendering (from the original artwork, never from screenshots) ---
+var SHEET_CELL_W = 1400;          // each shirt on a sheet; the 4-up sheet is 2920px wide
+async function batchShirtImg(d, w){
+  const url = await _withTimeout(composite(d, state.settings, w), 30000);
+  return await loadImage(url, 20000);
+}
+function sheetLayout(per){ return per === 2 ? {cols:2, rows:1} : per === 6 ? {cols:2, rows:3} : {cols:2, rows:2}; }
+async function renderSheet(entries, page, pages, batchId, per, isCancelled, onItem){
+  const {cols, rows} = sheetLayout(per);
+  const CW = SHEET_CELL_W, CH = Math.round(CW * 0.75), M = 40, NUM = 150, HEAD = 96;
+  const W = cols * CW + (cols + 1) * M, H = HEAD + rows * (NUM + CH) + rows * M;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#666'; x.font = '600 52px -apple-system, Helvetica, Arial, sans-serif'; x.textBaseline = 'middle';
+  x.textAlign = 'left'; x.fillText('Batch ' + batchId, M, HEAD / 2 + 8);
+  x.textAlign = 'right'; x.fillText('Page ' + page + ' of ' + pages, W - M, HEAD / 2 + 8);
+  const failed = [];
+  for(let i = 0; i < entries.length; i++){
+    if(isCancelled()) { c.width = 0; return null; }
+    const e = entries[i], col = i % cols, row = Math.floor(i / cols);
+    const cx = M + col * (CW + M), cy = HEAD + row * (NUM + CH + M);
+    x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+    x.fillStyle = '#000'; x.font = '800 132px -apple-system, Helvetica, Arial, sans-serif';
+    x.fillText(pad2(e.n), cx, cy + NUM - 20);
+    const d = state.designs.find(z => z.id === e.id);
+    try {
+      if(!d || !d.blob) throw new Error('missing');
+      const im = await batchShirtImg(d, CW);
+      const dh = Math.min(CH, Math.round(CW * im.height / im.width));
+      x.drawImage(im, cx, cy + NUM, CW, dh);
+    } catch(err){
+      failed.push(e.n);
+      x.fillStyle = '#eee'; x.fillRect(cx, cy + NUM, CW, CH);
+      x.fillStyle = '#999'; x.font = '600 56px -apple-system, Helvetica, Arial, sans-serif'; x.textAlign = 'center';
+      x.fillText(d ? 'Couldn\u2019t draw ' + pad2(e.n) : pad2(e.n) + ' no longer in the library', cx + CW / 2, cy + NUM + CH / 2);
+    }
+    if(onItem) onItem();
+  }
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+  c.width = 0;
+  return {blob, failed};
+}
+async function renderSingle(e, batchId){
+  const d = state.designs.find(z => z.id === e.id);
+  if(!d || !d.blob) throw new Error('missing');
+  const W = 1800, CH = Math.round(W * 0.75), STRIP = 170;
+  const im = await batchShirtImg(d, W);
+  const c = document.createElement('canvas'); c.width = W; c.height = STRIP + CH;
+  const x = c.getContext('2d');
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, STRIP + CH);
+  x.fillStyle = '#000'; x.font = '800 132px -apple-system, Helvetica, Arial, sans-serif'; x.textBaseline = 'alphabetic';
+  x.textAlign = 'left'; x.fillText(pad2(e.n), 40, STRIP - 26);
+  x.fillStyle = '#777'; x.font = '600 48px -apple-system, Helvetica, Arial, sans-serif'; x.textAlign = 'right';
+  x.fillText('Batch ' + batchId, W - 40, STRIP - 40);
+  x.drawImage(im, 0, STRIP, W, CH);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.93));
+  c.width = 0;
+  return blob;
+}
+function originalFile(e, batchId){
+  const d = state.designs.find(z => z.id === e.id);
+  if(!d || !d.blob) return null;
+  const type = d.blob.type || 'image/png';
+  const ext = ((type.split('/')[1]) || 'png').replace('jpeg', 'jpg').replace('svg+xml', 'svg');
+  return new File([d.blob], batchId + '-' + pad2(e.n) + '-original.' + ext, {type});   // the exact bytes you imported
+}
+
+// --- The share screen ---
+function reviewPromptGet(){ try { return localStorage.getItem(PROMPT_STORE) || ''; } catch(e){ return ''; } }
+var REVIEW_PROMPT_DEFAULT = "I'm sending you [N] T-shirt designs from batch [BATCH] across [PAGES] numbered images.\n\n"
+  + "Please use the design numbers printed beside the shirts, not the attachment order. Wait until you have all the images before judging the set.\n\n"
+  + "I want an independent creative assessment of these as real, wearable T-shirts: how they look on a person, the composition, the photographs, the idea, originality and authenticity, and whether there's something genuinely special or desirable about each one.\n\n"
+  + "Some deliberately look like obscure late-90s / early-2000s promotional merchandise, licensed product ads, retail staff shirts or odd vintage collectibles. Don't automatically penalise commercial copy, busy layouts, packaging, multiple photos, product details or period graphics - but don't score something high just because it references an attractive era or celebrity either.\n\n"
+  + "Tell me:\n1. The strongest designs overall.\n2. Which you would print exactly as they are.\n3. Which have the most potential after small changes.\n4. Which need a real redesign.\n5. Which you would drop.\n6. Any overlooked wildcard.\n7. The deciding differences between similar versions.\n\n"
+  + "For the strong ones, say what must be kept. Don't invent flaws to have something to suggest, and don't assume the cleanest composition is the most desirable shirt. Keep visible artwork issues separate from print concerns you can't check without the original file. If you need a bigger view of any design, ask for it by number. It's fine if none of them are good enough to print. Don't make new designs yet - just evaluate.";
+function reviewPromptText(n, batchId, pages){
+  const t = (reviewPromptGet() || REVIEW_PROMPT_DEFAULT);
+  return t.replace(/\[N\]/g, n).replace(/\[BATCH\]/g, batchId).replace(/\[PAGES\]/g, pages);
+}
+var _shareRun = 0;
+function shareOpen(){
+  const ids = Array.from(selected);
+  if(!ids.length){ showToast('Select some designs first'); return; }
+  { const tt = document.getElementById('toast'); if(tt) tt.classList.remove('show'); }   // nothing covering the sheet
+  // Sharing from inside a batch keeps that batch's numbers (e.g. just 03, 07, 15 of B7).
+  const v = state._batchView ? batchFind(state._batchView.id) : null;
+  const sub = v && ids.every(id => v.items.some(i => i.id === id)) ? v : null;
+  const m = document.createElement('div'); m.className = 'bx-overlay'; m.id = 'shareBox';
+  let mode = 'sheets', per = 4;
+  const draw = () => {
+    m.innerHTML = '<div class="bx-card"><div class="bx-head"><h3>Share ' + ids.length + ' design' + (ids.length === 1 ? '' : 's') + '</h3><button class="bx-x" id="bxX">\u2715</button></div>'
+      + (sub ? '<p class="bx-sub">Keeps their numbers from <b>' + sub.id + '</b>.</p>' : '<p class="bx-sub">Numbered 01\u2013' + pad2(ids.length) + ' in the order you selected them.</p>')
+      + '<div class="bx-seg">' + [['sheets', 'Sheets'], ['single', 'One per shirt'], ['both', 'Both'], ['orig', 'Original files']]
+          .map(([k, l]) => '<button data-mode="' + k + '" class="' + (mode === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>'
+      + ((mode === 'sheets' || mode === 'both') ? '<div class="bx-seg small"><span>Shirts per image</span>' + [2, 4, 6].map(k => '<button data-per="' + k + '" class="' + (per === k ? 'on' : '') + '">' + k + '</button>').join('') + '</div>' : '')
+      + '<button class="bx-primary" id="bxMake">' + (mode === 'orig' ? 'Get original files' : 'Make images') + '</button>'
+      + '</div>';
+    m.querySelector('#bxX').onclick = () => { _shareRun++; m.remove(); };
+    m.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; draw(); });
+    m.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { per = +b.dataset.per; draw(); });
+    m.querySelector('#bxMake').onclick = () => shareMake(m, ids, sub, mode, per);
+  };
+  draw();
+  document.body.appendChild(m);
+}
+async function shareMake(m, ids, sub, mode, per){
+  const run = ++_shareRun;
+  const cancelled = () => run !== _shareRun || !document.body.contains(m);
+  const batch = sub || batchCreate(ids, per);
+  const entries = sub ? sub.items.filter(i => ids.includes(i.id)).sort((a, b) => a.n - b.n) : batch.items;
+  const card = m.querySelector('.bx-card');
+  const total = (mode === 'sheets' ? entries.length : mode === 'single' ? entries.length : mode === 'both' ? entries.length * 2 : 0);
+  let done = 0;
+  card.innerHTML = '<h3>' + batch.id + '</h3><p class="bx-sub" id="bxProg">Drawing\u2026</p><div class="ai-bar"><i id="bxBar"></i></div>'
+    + '<button class="bx-ghost" id="bxCancel">Cancel</button>';
+  const prog = () => { done++; const p = m.querySelector('#bxProg'), b = m.querySelector('#bxBar');
+    if(p) p.textContent = 'Drawing ' + Math.min(done, total) + ' of ' + total + '\u2026'; if(b) b.style.width = Math.round(done / Math.max(1, total) * 100) + '%'; };
+  m.querySelector('#bxCancel').onclick = () => { _shareRun++; m.remove(); showToast('Stopped \u2014 your selection is still there'); };
+  const files = [], failed = new Set();
+  const nums = entries.map(e => e.n);
+  const rangeName = (a, b) => a === b ? pad2(a) : pad2(a) + 'to' + pad2(b);
+  try {
+    if(mode === 'sheets' || mode === 'both'){
+      const pages = Math.ceil(entries.length / per);
+      for(let p = 0; p < pages; p++){
+        const chunk = entries.slice(p * per, p * per + per);
+        const r = await renderSheet(chunk, p + 1, pages, batch.id, per, cancelled, prog);
+        if(!r) return;
+        r.failed.forEach(n => failed.add(n));
+        files.push(new File([r.blob], batch.id + '-page' + (p + 1) + 'of' + pages + '-' + rangeName(chunk[0].n, chunk[chunk.length - 1].n) + '.jpg', {type:'image/jpeg'}));
+      }
+    }
+    if(mode === 'single' || mode === 'both'){
+      for(const e of entries){
+        if(cancelled()) return;
+        try { files.push(new File([await renderSingle(e, batch.id)], batch.id + '-' + pad2(e.n) + '.jpg', {type:'image/jpeg'})); }
+        catch(err){ failed.add(e.n); }
+        prog();
+      }
+    }
+    if(mode === 'orig'){
+      for(const e of entries){ const f = originalFile(e, batch.id); if(f) files.push(f); else failed.add(e.n); }
+    }
+  } catch(err){
+    if(cancelled()) return;
+    console.error('batch render', err);
+  }
+  if(cancelled()) return;
+  const sheetsCount = (mode === 'sheets' || mode === 'both') ? Math.ceil(entries.length / per) : 0;
+  shareResult(m, batch, entries, files, [...failed].sort((a, b) => a - b), sheetsCount || files.length, mode, ids, sub, per);
+}
+function shareResult(m, batch, entries, files, failed, pagesForPrompt, mode, ids, sub, per){
+  const urls = files.map(f => f.type.startsWith('image/') ? URL.createObjectURL(f) : null);
+  const card = m.querySelector('.bx-card');
+  const totalMB = (files.reduce((a, f) => a + f.size, 0) / (1024 * 1024)).toFixed(1);
+  const GROUP = 10;
+  let sent = 0;
+  const shareLabel = () => files.length <= GROUP ? 'Share ' + files.length + ' image' + (files.length === 1 ? '' : 's')
+    : 'Share ' + (sent + 1) + '\u2013' + Math.min(files.length, sent + GROUP) + ' of ' + files.length;
+  card.innerHTML = '<div class="bx-head"><h3>' + batch.id + ' \u00b7 ' + entries.length + ' design' + (entries.length === 1 ? '' : 's') + '</h3><button class="bx-x" id="bxX">\u2715</button></div>'
+    + '<p class="bx-sub">' + files.length + ' file' + (files.length === 1 ? '' : 's') + ' \u00b7 ' + totalMB + ' MB \u00b7 tap a page to look closer</p>'
+    + (failed.length ? '<p class="bx-warn">Couldn\u2019t draw ' + failed.map(pad2).join(', ') + '. <button class="bx-link" id="bxRetry">Try again</button></p>' : '')
+    + '<div class="bx-strip">' + files.map((f, i) => urls[i]
+        ? '<img src="' + urls[i] + '" data-i="' + i + '" alt="">'
+        : '<div class="bx-file">' + f.name.replace(/[<>]/g, '') + '</div>').join('') + '</div>'
+    + '<button class="bx-primary" id="bxShare">' + shareLabel() + '</button>'
+    + '<button class="bx-ghost" id="bxPrompt">Copy review prompt</button>'
+    + '<p class="bx-sub" style="margin-top:8px">Find these later: type <b>' + batch.id + '</b> in search.</p>';
+  const close = () => { _shareRun++; m.remove(); setTimeout(() => urls.forEach(u => u && URL.revokeObjectURL(u)), 1000); };
+  m.querySelector('#bxX').onclick = close;
+  const retry = m.querySelector('#bxRetry');
+  if(retry) retry.onclick = () => { urls.forEach(u => u && URL.revokeObjectURL(u)); shareMake(m, ids, sub || batch, mode, per); };
+  m.querySelectorAll('.bx-strip img').forEach(im => im.onclick = () => {
+    const z = document.createElement('div'); z.className = 'bx-zoom';
+    z.innerHTML = '<div class="bx-zoom-in"><img src="' + im.src + '" alt=""></div><button class="bx-x bx-zx">\u2715</button>';
+    const inner = z.querySelector('.bx-zoom-in'), zi = z.querySelector('img');
+    let big = false;
+    zi.onclick = (ev) => {          // tap to zoom in where you tapped; tap again to fit
+      const r = zi.getBoundingClientRect(), fx = (ev.clientX - r.left) / r.width, fy = (ev.clientY - r.top) / r.height;
+      big = !big; zi.classList.toggle('big', big);
+      if(big) requestAnimationFrame(() => { inner.scrollLeft = fx * zi.offsetWidth - inner.clientWidth / 2; inner.scrollTop = fy * zi.offsetHeight - inner.clientHeight / 2; });
+    };
+    z.querySelector('.bx-zx').onclick = () => z.remove();
+    document.body.appendChild(z);
+  });
+  // iPhone only opens the share sheet straight from a tap - everything is ready before this.
+  m.querySelector('#bxShare').onclick = () => {
+    const group = files.slice(sent, sent + GROUP);
+    if(!group.length) return;
+    let ok = false; try { ok = !!(navigator.canShare && navigator.canShare({files: group})); } catch(e){}
+    const after = () => {
+      sent += group.length;
+      const b = m.querySelector('#bxShare');
+      if(sent >= files.length){ if(b){ b.textContent = 'Shared \u2713 \u2014 share again'; } sent = 0; }
+      else if(b) b.textContent = shareLabel();
+    };
+    if(ok){
+      navigator.share({files: group}).then(after).catch(e => { if(e && e.name !== 'AbortError') showToast('Couldn\u2019t open the share sheet \u2014 tap again'); });
+    } else {
+      group.forEach(f => { const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); });
+      after();
+    }
+  };
+  m.querySelector('#bxPrompt').onclick = async () => {
+    const text = reviewPromptText(entries.length, batch.id, pagesForPrompt);
+    try { await navigator.clipboard.writeText(text); showToast('Review prompt copied \u2014 paste it after the images'); }
+    catch(e){ showToast('Couldn\u2019t copy \u2014 edit or copy it in Settings'); }
+  };
+}
+
+// --- Select while swiping in the full-screen viewer ---
+(function(){
+  const b = document.getElementById('viewerSelBtn'); if(!b) return;
+  b.onclick = () => {
+    const id = viewerState.ids[viewerState.index]; if(!id) return;
+    if(selected.has(id)) selected.delete(id); else selected.add(id);
+    selSave(); updateViewerUI();
+    if(navigator.vibrate) navigator.vibrate(6);
+  };
+})();
+
+// --- Recent batches in Settings ---
+function batchListRender(){
+  const el = document.getElementById('batchList'); if(!el) return;
+  const all = batchesGet().slice(0, 12);
+  if(!all.length){ el.innerHTML = '<div class="bx-sub">None yet \u2014 select designs, then tap Share.</div>'; return; }
+  el.innerHTML = all.map(b => '<button class="ghost bx-row" data-b="' + b.id + '"><b>' + b.id + '</b> \u00b7 ' + b.items.length + ' design' + (b.items.length === 1 ? '' : 's')
+    + ' \u00b7 ' + new Date(b.at).toLocaleDateString([], {month:'short', day:'numeric'}) + '</button>').join('');
+  el.querySelectorAll('[data-b]').forEach(btn => btn.onclick = () => {
+    const s = document.getElementById('libSearch'); if(s) s.value = btn.dataset.b;
+    state.search = btn.dataset.b; closeSettings(); resetPagination(); renderGrid();
+  });
+}
+(function(){
+  const pt = document.getElementById('reviewPromptText'), ps = document.getElementById('reviewPromptSave'), pr = document.getElementById('reviewPromptReset');
+  if(pt) pt.value = reviewPromptGet() || REVIEW_PROMPT_DEFAULT;
+  if(ps) ps.onclick = () => { try { localStorage.setItem(PROMPT_STORE, pt.value.trim() === REVIEW_PROMPT_DEFAULT.trim() ? '' : pt.value); } catch(e){} showToast('Review prompt saved'); };
+  if(pr) pr.onclick = () => { try { localStorage.removeItem(PROMPT_STORE); } catch(e){} if(pt) pt.value = REVIEW_PROMPT_DEFAULT; showToast('Back to the starting prompt'); };
+})();
 
 </script>
 <!-- v14.4 Share sheet -->
