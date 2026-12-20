@@ -387,7 +387,12 @@
   .viewer-pos{position:absolute;top:50%;transform:translateY(-50%);color:rgba(255,255,255,.5);font-size:11px;font-weight:500;pointer-events:none;background:rgba(0,0,0,.4);border-radius:999px;padding:4px 9px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:2}
   .viewer-pos.top{top:calc(max(env(safe-area-inset-top),20px) + 44px);transform:translateX(-50%);left:50%;margin-left:0;white-space:nowrap}
   .viewer-hint{text-align:center;color:rgba(255,255,255,.4);font-size:10.5px;margin-bottom:10px;pointer-events:none}
-  .viewer-hint.ai{color:rgba(255,255,255,.88);font-size:13.5px;line-height:1.35;padding:0 18px}
+  .viewer-hint.ai{color:rgba(255,255,255,.88);font-size:13.5px;line-height:1.35;padding:0 18px;pointer-events:auto}
+  .viewer-hint .ai-tap{color:#f3c24b;font-weight:700;white-space:nowrap}
+  .viewer-hint .ai-more{display:none;text-align:left;margin-top:6px;font-size:13px;color:rgba(255,255,255,.85)}
+  .viewer-hint .ai-more div{margin-top:3px}
+  .viewer-hint.open .ai-more{display:block}
+  .viewer-hint.open .ai-tap{display:none}
 
   .file-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 
@@ -591,6 +596,11 @@
         <option value="claude-haiku-5-5">Haiku 5.5 — fastest, cheapest</option>
       </select>
       <div style="font-size:11px;color:rgba(255,255,255,.5);margin-top:6px" id="aiModelCost"></div>
+      <select class="libsort" id="aiJudgeSel" style="width:100%;height:40px;margin-top:10px">
+        <option value="v1">Judge: current</option>
+        <option value="v2">Judge: new creative director (test)</option>
+      </select>
+      <div style="font-size:11px;color:rgba(255,255,255,.5);margin-top:6px;line-height:1.4">The new judge sees each shirt about 5× bigger and explains what to keep and the smallest change worth making. It costs more per design — try it on a small batch first; the results screen shows what each run cost.</div>
 
       <h3 style="margin-top:16px">🎯 Your taste (what Claude judges by)</h3>
       <div style="font-size:11px;color:rgba(255,255,255,.55);line-height:1.45">Without this, Claude only judges generic craft — legibility, focal point, printability — and would happily rank a clean modern recreation above a real bootleg. Write how you actually see it. Plain words beat rules; Claude is told to treat this as sensibility, not a checklist.</div>
@@ -1329,7 +1339,7 @@ function render(){
 function renderContext(){
   const shirt = state.settings.shirtMode === 'auto' ? 'Auto' : (state.settings.shirtMode === 'black' ? 'Black' : 'White');
   const sz = state.settings.size === 'auto' ? '' : ' \u00b7 ' + (ZONES[state.settings.size]?.label || state.settings.size);
-  $('ctxText').textContent = `v14.68 \u00b7 ${shirt}${sz} \u00b7 ${state.designs.length} ${state.designs.length===1?'design':'designs'}`;
+  $('ctxText').textContent = `v14.69 \u00b7 ${shirt}${sz} \u00b7 ${state.designs.length} ${state.designs.length===1?'design':'designs'}`;
 }
 
 function renderFilters(){
@@ -3215,6 +3225,39 @@ function aiRankPromptText(n){
     + '\n\nReply with ONLY raw JSON, no markdown fence: '
     + '{"results":[{"n":1,"score":8.5,"reason":"max 16 words"}]} with one entry per design, n matching the label.';
 }
+// ===== v14.69 Judge v2: creative director (opt-in test) =====
+// Built from Josh's brief: understand what the shirt is trying to be before judging it,
+// protect what works, treat density/product copy/period details as possibly essential,
+// name the specific thing that makes it desirable, and allow "print as shown".
+// The old instructions pushed generic rules ("one clear focal point", "readable across a
+// room", "will the text survive DTG"), which produced exactly the generic criticism.
+var AI_JUDGE_STORE = 'teesort_ai_judge';
+function aiJudge(){ try { return localStorage.getItem(AI_JUDGE_STORE) === 'v2' ? 'v2' : 'v1'; } catch(e){ return 'v1'; } }
+function aiImageWidth(){ return aiJudge() === 'v2' ? 1000 : 460; }
+function aiRankPromptTextV2(n){
+  return 'You are an experienced creative director judging T-shirt graphics as real objects someone might find, buy, collect and wear - '
+    + 'not as a design-school assignment. Each image shows one design on a shirt, labelled Design 1 to Design ' + n + '. '
+    + 'Judge each on its own against the fixed scale below, not against the others in this set.\n\n'
+    + 'HOW TO JUDGE\n'
+    + '- First work out what the shirt is trying to be (a sincere early-2000s licensed promo, a tour shirt, a retail giveaway, something else) and judge it on that.\n'
+    + '- First impression on the shirt: what registers first and second, and does it make you want to look closer?\n'
+    + '- Desirability: name the specific thing that makes it worth owning - a photo, a product, an odd sincere marketing claim, a pose, a colour, a strange celebrity-and-product pairing. Never just say it "has personality".\n'
+    + '- Plausibility: could it have existed in its era? A mismatch a real licensing department would make can make it more convincing; a random pile of nostalgic elements makes it less.\n'
+    + '- As a shirt: placement on the torso, where the face and key elements sit, whether it still works at real print size and printed a little lower than shown.\n'
+    + '- Density is not clutter. Only call it cluttered if you can name which elements compete, what gets lost, and at what distance. Product information, feature bubbles, packaging text and small website or copyright lines can be what makes it believable; small secondary text does not need to be readable from across a room.\n'
+    + '- Protect what works. Before suggesting a change, say what must be kept. Never trade the shirt\'s personality for tidiness, and do not default to cleaner, more minimal, more symmetrical, more contemporary or one-big-portrait.\n'
+    + '- Know when to stop. "Print as shown, leave it alone" is a valid verdict; so is "interesting idea, this execution does not work" and "competent but nothing special". Recommend the smallest change that fixes a real problem.\n'
+    + '- Objective faults count: distorted faces, wrong product geometry, misspelled important text, accidental repeats, hard rectangular cut-offs, damaged areas. Do not call something AI-made or its type garbled unless you can point to where. Do not guess at printing problems you cannot see - say unknown.\n\n'
+    + 'SCALE (score = this design exactly as shown): 9-10 exceptional and memorable, few or no changes needed; 8-8.9 strong print contender; '
+    + '7-7.9 good, one thing holds it back; 6-6.9 promising or competent with real concerns; 5-5.9 mixed; 4-4.9 weak; below 4 serious problems or little reason to pursue. '
+    + 'A whole set can be mediocre and several can be excellent. Do not let an uncertain printing worry sink a creative score. '
+    + 'potential = how good this concept could realistically get with the right changes.'
+    + aiTasteBlock()
+    + '\n\nReply with ONLY raw JSON, no markdown fence, one entry per design, n matching the label: '
+    + '{"results":[{"n":1,"score":7.5,"potential":8.5,"verdict":"print as shown|small change|rework|drop",'
+    + '"keep":"what must not change, max 14 words","change":"smallest change worth making, or none, max 14 words",'
+    + '"reason":"specific, max 28 words","print":"none seen | concern: ... max 10 words | unknown"}]}';
+}
 // Build one request's content. Returns the ids actually included, in label order, so
 // "Design 3" always maps back to the right design even if one failed to render.
 async function aiChunkContent(chunkIds, width){
@@ -3229,14 +3272,14 @@ async function aiChunkContent(chunkIds, width){
     content.push({type:'image', source:{type:'base64', media_type:parts.media_type, data:parts.data}});
   }
   if(!used.length) return null;
-  content.push({type:'text', text: aiRankPromptText(used.length)});
+  content.push({type:'text', text: aiJudge() === 'v2' ? aiRankPromptTextV2(used.length) : aiRankPromptText(used.length)});
   return {content, ids: used};
 }
 // Opus 5.5 always thinks before answering, and thinking counts against max_tokens - a
 // tight cap can truncate the JSON and silently lose a whole paid chunk. Give room,
 // and keep effort low: this is a gut call about how a shirt hits, not a proof.
 function aiRequestParams(content){
-  return {model: aiGetModel(), max_tokens: 8000, output_config:{effort:'low'},
+  return {model: aiGetModel(), max_tokens: aiJudge() === 'v2' ? 16000 : 8000, output_config:{effort:'low'},
           messages:[{role:'user', content}]};
 }
 function aiParse(msg, ids){
@@ -3245,17 +3288,26 @@ function aiParse(msg, ids){
   const m = txt.match(/\{[\s\S]*\}/);
   if(!m) throw new Error('Unexpected reply from Claude');
   const parsed = JSON.parse(m[0]);
+  const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
   return (parsed.results || []).map(r => ({
     id: ids[(r.n | 0) - 1],
     score: Math.max(0, Math.min(10, Number(r.score) || 0)),
-    reason: String(r.reason || '').slice(0, 160)
+    reason: clip(r.reason, 240),
+    potential: r.potential != null ? Math.max(0, Math.min(10, Number(r.potential) || 0)) : null,
+    verdict: clip(r.verdict, 24), keep: clip(r.keep, 140), change: clip(r.change, 140), print: clip(r.print, 100)
   })).filter(r => r.id);
 }
 async function aiSaveScores(list, model, round){
   const now = Date.now();
   for(const r of list){
     const d = state.designs.find(x => x.id === r.id);
-    if(d){ d.aiScore = r.score; d.aiReason = r.reason; d.aiRankedAt = now; d.aiModel = model; d.aiRound = round || 1; persistSoon(d); }
+    if(d){
+      d.aiScore = r.score; d.aiReason = r.reason; d.aiRankedAt = now; d.aiModel = model; d.aiRound = round || 1;
+      d.aiJudge = aiJudge();
+      // v2 detail (blank for the current judge, so old detail never sticks to a new score)
+      d.aiPotential = r.potential; d.aiVerdict = r.verdict || ''; d.aiKeep = r.keep || ''; d.aiChange = r.change || ''; d.aiPrint = r.print || '';
+      persistSoon(d);
+    }
   }
 }
 function aiHttpError(res, detail){
@@ -3390,7 +3442,7 @@ function aiRunSave(at, n, tops){
   const runs = prev.filter(r => r.at !== at);
   const picks = tops.slice(0, 10).map(t => typeof t === 'string' ? {id: t}
     : {id: t.id, score: t.score, reason: String(t.reason || '').slice(0, 200)});
-  runs.unshift({id: (old && old.id) || aiRunNewId(), at, n, model: aiGetModel(),
+  runs.unshift({id: (old && old.id) || aiRunNewId(), at, n, model: aiGetModel(), judge: aiJudge(),
     top: picks.slice(0, 5).map(p => p.id), picks});
   try { localStorage.setItem(AI_RUNS_STORE, JSON.stringify(runs.slice(0, 30))); } catch(e){}
 }
@@ -3461,7 +3513,7 @@ async function aiProcessQueue(onProgress){
       }
       chunk.forEach(id => inflight.add(id));
       try {
-        const built = await aiChunkContent(chunk, 460);
+        const built = await aiChunkContent(chunk, aiImageWidth());
         if(!built) finish([], chunk);
         else {
           const part = aiParse(await aiCallNow(built.content), built.ids);
@@ -3724,7 +3776,8 @@ async function foRenderRanked(results, opts){
       + '<div class="sc">' + r.score.toFixed(1) + ' / 10'
       + ((opts.champIds || []).includes(r.id) ? ' <span style="font-family:inherit;font-size:10.5px;font-weight:700;color:#0d0c10;background:#9aa0a6;border-radius:5px;padding:1px 6px;margin-left:4px;vertical-align:1px">from before</span>' : '')
       + '</div>'
-      + '<div class="rs">' + String(r.reason || '').replace(/[<>]/g,'') + '</div></div>'
+      + '<div class="rs">' + (d.aiVerdict ? '<b style="color:#f3c24b">' + String(d.aiVerdict).replace(/[<>]/g,'') + '</b> \u00b7 ' : '') + String(r.reason || '').replace(/[<>]/g,'')
+      + (d.aiKeep ? '<br><span style="opacity:.75">Keep: ' + String(d.aiKeep).replace(/[<>]/g,'') + '</span>' : '') + '</div></div>'
       + '<button class="star' + (d.finalist ? ' on' : '') + '" data-star="' + r.id + '">★</button>';
     list.appendChild(row);
     // v14.58: show the grid's picture right away when there is one...
@@ -3839,6 +3892,11 @@ function foRenderAI(){
     btn.disabled = false;
   });
 }
+(function(){
+  const sel = document.getElementById('aiJudgeSel'); if(!sel) return;
+  sel.value = aiJudge();
+  sel.onchange = () => { try { localStorage.setItem(AI_JUDGE_STORE, sel.value); } catch(e){} showToast(sel.value === 'v2' ? 'New judge on for your next ranking' : 'Back to the current judge'); };
+})();
 function aiModelRender(){
   const sel = document.getElementById('aiModelSel');
   if(sel) sel.value = aiGetModel();
@@ -4018,9 +4076,24 @@ function updateViewerUI(){
   const hint = document.getElementById('viewerHint');
   if(hint){
     if(d.aiScore !== undefined && d.aiScore !== null){
-      hint.innerHTML = '<b style="color:#f3c24b">Claude ' + Number(d.aiScore).toFixed(1) + '/10</b> \u00b7 '
-        + String(d.aiReason || '').replace(/[<>]/g,'');
+      const esc = v => String(v || '').replace(/[<>]/g,'');
+      // v14.69: the new judge adds a verdict, potential, what to keep and the smallest change.
+      // Short line first; tap the caption for the rest.
+      const head = '<b style="color:#f3c24b">Claude ' + Number(d.aiScore).toFixed(1) + '/10</b>'
+        + (d.aiVerdict ? ' \u00b7 ' + esc(d.aiVerdict) : '')
+        + (d.aiPotential != null && d.aiPotential !== '' && Number(d.aiPotential) > Number(d.aiScore) + 0.2 ? ' \u00b7 could be ' + Number(d.aiPotential).toFixed(1) : '');
+      const more = (d.aiKeep || d.aiChange || d.aiPrint)
+        ? '<div class="ai-more">' + (d.aiKeep ? '<div><b>Keep:</b> ' + esc(d.aiKeep) + '</div>' : '')
+          + (d.aiChange ? '<div><b>Change:</b> ' + esc(d.aiChange) + '</div>' : '')
+          + (d.aiPrint ? '<div><b>Print:</b> ' + esc(d.aiPrint) + '</div>' : '') + '</div>' : '';
+      hint.innerHTML = head + ' \u00b7 ' + esc(d.aiReason) + (more ? ' <span class="ai-tap">more</span>' + more : '');
       hint.classList.add('ai');
+      hint.classList.remove('open');
+      hint.onclick = more ? () => {
+        hint.classList.toggle('open');
+        const ft = document.querySelector('.viewer-foot');      // buttons ride above the taller caption
+        ['viewerSizeBtn', 'viewerSelBtn'].forEach(k => { const el = document.getElementById(k); if(ft && el) el.style.bottom = (ft.offsetHeight + 8) + 'px'; });
+      } : null;
     } else {
       hint.textContent = 'Tap = Preview / Original  \u2022  Swipe = next  \u2022  Long-press = options';
       hint.classList.remove('ai');
